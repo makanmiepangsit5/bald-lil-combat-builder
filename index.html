@@ -147,7 +147,7 @@ function renderJerbollahAction(){
  if(sel.value==='Spirit Guardians')x='<p>15-ft radius centered on Jerbollah. WIS save DC 17 or take Radiant damage and have Speed halved.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
  if(sel.value==='Guardian of Faith')x='<p>Summon a Large spectral guardian within 30 ft. An enemy entering a space within 10 ft of it for the first time on a turn, or starting its turn there, makes a DEX save DC 17. Failed save: 20 Radiant damage; success: half damage. Guardian vanishes after dealing 60 total damage.</p>'+field('Guardian location / targets','jerbTarget','Notes');
  if(sel.value==='Mass Cure Wounds')x=field('Targets (max 6, within 30-ft radius)','jerbTarget','Creature names')+field('Healing HP per target','jerbHeal','HP');
- if(sel.value==='Sun Beam')x='<p>CON save DC 17 or take Radiant damage and become Blinded for 1 minute.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
+ if(sel.value==='Sun Beam')x='<p>CON save DC 18 or take Radiant damage and become Blinded for 1 minute.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
  d.innerHTML=x;wireAttack(d)
  };sel.onchange=()=>{draw();update()};draw()
 }
@@ -188,7 +188,7 @@ function renderIarnoAction(){
   host.innerHTML='<label>Attack</label><select id="iarnoAttackChoice"><option>Unarmed Strike</option><option>Dagger</option></select><div id="iarnoAttackCard"></div>';
   const sel=$('iarnoAttackChoice'),draw=()=>{iarnoCard($('iarnoAttackCard'),sel.value,iarnoProfiles[sel.value]);update()};sel.onchange=draw;draw();return;
  }
- host.innerHTML='<label>Spell</label><select id="iarnoSpellChoice">'+['Acid Splash','Fire Bolt','Frostbite','Poison Spray','Thunderclap','Chromatic Orb','Faerie Fire','Magic Missile','Scorching Ray','Haste','Fly','Fireball','Ice Storm','Cone of Cold','Chain Lightning','Circle of Death','Summon Dragon'].map(x=>'<option>'+x+'</option>').join('')+'</select><div id="iarnoSpellDetail"></div>';
+ host.innerHTML='<label>Spell</label><select id="iarnoSpellChoice">'+['Acid Splash','Fire Bolt','Frostbite','Poison Spray','Thunderclap','Chromatic Orb','Faeri Fire','Magic Missile','Scorching Ray','Haste','Fly','Fireball','Ice Storm','Cone of Cold','Chain Lightning','Circle of Death','Summon Dragon'].map(x=>'<option>'+x+'</option>').join('')+'</select><div id="iarnoSpellDetail"></div>';
  const sel=$('iarnoSpellChoice'),d=$('iarnoSpellDetail'),f=iarnoField;
  const draw=()=>{let x='';
  if(sel.value==='Acid Splash')x=f('Target(s)','iarnoTarget')+'<p>DEX save DC 18 or take Acid damage.</p>'+f('Acid Damage','iarnoDamage','Damage');
@@ -197,7 +197,7 @@ function renderIarnoAction(){
  if(sel.value==='Poison Spray')x=f('Target','iarnoTarget')+attackCard('Poison Spray',iarnoProfiles['Poison Spray'],0);
  if(sel.value==='Thunderclap')x=f('Targets','iarnoTarget')+'<p>CON save DC 18 or take Thunder damage.</p>'+f('Thunder Damage','iarnoDamage','Damage');
  if(sel.value==='Chromatic Orb')x=f('Target','iarnoTarget')+attackCard('Chromatic Orb',iarnoProfiles['Chromatic Orb'],0)+'<label>Damage Type</label><select class="iarnoDamageType">'+['Fire','Cold','Acid','Lightning','Poison','Thunder'].map(x=>'<option>'+x+'</option>').join('')+'</select><label class="check"><input type="checkbox" class="iarnoExtraOrb"> Include Extra Chromatic Orb (optional condition)</label><div class="iarnoExtraOrbDetail hide">'+attackCard('Extra Chromatic Orb',iarnoProfiles['Chromatic Orb'],1)+'<label>Extra Orb Damage Type</label><select class="iarnoExtraDamageType">'+['Fire','Cold','Acid','Lightning','Poison','Thunder'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>';
- if(sel.value==='Faerie Fire')x=f('Targets / area','iarnoTarget')+'<p>DEX save DC 18 or shed Dim Light in a 10-ft radius and cannot benefit from the Invisible condition.</p>';
+ if(sel.value==='Faeri Fire')x=f('Targets / area','iarnoTarget')+'<p>DEX save DC 18 or shed Dim Light in a 10-ft radius and cannot benefit from the Invisible condition.</p>';
  if(sel.value==='Magic Missile')x=f('Target(s) / dart allocation','iarnoTarget')+f('Force Damage','iarnoDamage','Damage');
  if(sel.value==='Scorching Ray')x=f('Target(s), up to 3','iarnoTarget')+'<p>Attack roll +11 for each ray.</p>'+f('Attack Rolls (one per ray)','iarnoRolls','d20 results')+f('Fire Damage (each hit)','iarnoDamage','Damage');
  if(sel.value==='Haste')x=f('Target','iarnoTarget')+'<p>Target gains double Speed, +2 AC, Advantage on Dexterity saving throws, and an additional action on each of its turns.</p>';
