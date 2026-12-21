@@ -58,9 +58,9 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 
 </div>
 <div id="mazzyCombatSections" class="hide">
-<div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="mazzyUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="mazzyActionChoice"><option>Attacks</option><option>Dash</option><option>Disengage</option><option>Dodge</option><option>Help</option><option>Hide</option><option>Influence</option><option>Ready</option><option>Search</option><option>Study</option><option>Utilize</option><option>Don or Doff a Shield</option><option>Channel Divinity</option><option>Magic</option><option>Other</option></select><div id="mazzyActionDetail"></div></div>
+<div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="mazzyUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="mazzyActionChoice"><option>Attacks</option><option>Dash</option><option>Disengage</option><option>Dodge</option><option>Help</option><option>Hide</option><option>Influence</option><option>Ready</option><option>Search</option><option>Study</option><option>Utilize</option><option>Channel Divinity</option><option>Magic</option><option>Other</option></select><div id="mazzyActionDetail"></div></div>
 <div class="section"><div class="row"><h3>Bonus Action</h3><label class="check"><input id="mazzyUseBonus" type="checkbox"> Include</label></div><label>Bonus Action Category</label><select id="mazzyBonusChoice"><option value="">Select Category</option><option>Lay on Hands</option><option>Magic</option><option>Other</option></select><div id="mazzyBonusDetail"></div></div>
-<div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="mazzyUseReaction" type="checkbox"> Include</label></div><label>Reaction Category</label><select id="mazzyReactionChoice"><option>Opportunity Attack</option></select><div id="mazzyReactionDetail"></div></div>
+<div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="mazzyUseReaction" type="checkbox"> Include</label></div><label>Reaction Category</label><select id="mazzyReactionChoice"><option>Opportunity Attack</option><option>Other</option></select><div id="mazzyReactionDetail"></div></div>
 </div>
 <div id="jerbollahCombatSections" class="hide">
 <div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="jerbollahUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="jerbollahActionCategory"><option>Attacks</option><option>Channel Divinity</option><option>Magic</option><option>Dash</option><option>Disengage</option><option>Dodge</option><option>Help</option><option>Hide</option><option>Influence</option><option>Ready</option><option>Search</option><option>Study</option><option>Utilize</option><option>Other</option></select><div id="jerbollahActionDetail"></div></div>
@@ -213,7 +213,11 @@ function renderMazzyBonus(category){
 }
 function renderMazzyReaction(category){
  const host=$('mazzyReactionDetail');host.innerHTML='';
- if(category==='Opportunity Attack')renderMazzyAttackSlots(host,true);
+ if(category==='Opportunity Attack'){renderMazzyAttackSlots(host,true);return}
+ if(category==='Other'){
+  host.innerHTML='<label>Other Reaction — description / trigger</label><textarea class="detailText" placeholder="Describe the Reaction, its trigger, and its effect..."></textarea>';
+  wireAttack(host);return
+ }
 }
 const jerbollahAttackProfiles={
  'Unarmed Strike':{mod:'+7',damage:['Bludgeoning'],fixed:[4],effect:['None']},
