@@ -60,6 +60,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 
 </div>
 <div id="mazzyCombatSections" class="hide">
+<div class="entry"><h3>Execution Order</h3><p class="muted">Atur urutan deklarasi Action, Bonus Action, dan Reaction. Generated Prompt Mazzy mengikuti nomor terkecil ke terbesar; posisi panel tetap.</p><div class="grid3"><div><label>Action — Order</label><input id="mazzyActionOrder" type="number" min="1" max="99" step="1" value="1"></div><div><label>Bonus Action — Order</label><input id="mazzyBonusOrder" type="number" min="1" max="99" step="1" value="2"></div><div><label>Reaction — Order</label><input id="mazzyReactionOrder" type="number" min="1" max="99" step="1" value="3"></div></div></div>
 <div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="mazzyUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="mazzyActionChoice"><option>Attacks</option><option>Dash</option><option>Disengage</option><option>Dodge</option><option>Help</option><option>Hide</option><option>Influence</option><option>Ready</option><option>Search</option><option>Study</option><option>Utilize</option><option>Channel Divinity</option><option>Magic</option><option>Other</option></select><div id="mazzyActionDetail"></div></div>
 <div class="section"><div class="row"><h3>Bonus Action</h3><label class="check"><input id="mazzyUseBonus" type="checkbox"> Include</label></div><label>Bonus Action Category</label><select id="mazzyBonusChoice"><option value="">Select Category</option><option>Lay on Hands</option><option>Magic</option><option>Other</option></select><div id="mazzyBonusDetail"></div></div>
 <div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="mazzyUseReaction" type="checkbox"> Include</label></div><label>Reaction Category</label><select id="mazzyReactionChoice"><option>Opportunity Attack</option><option>Other</option></select><div id="mazzyReactionDetail"></div></div>
@@ -83,7 +84,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 <footer class="muted foot">Draft tersimpan otomatis di browser perangkat ini. Tidak ada data yang dikirim ke server.</footer>
 <script>
 const $=id=>document.getElementById(id);let movementSteps=[];const directions={Up:[0,-1],'Up-Right':[1,-1],Right:[1,0],'Down-Right':[1,1],Down:[0,1],'Down-Left':[-1,1],Left:[-1,0],'Up-Left':[-1,-1]};
-const fields=['combatantPreset','otherName','target','narration','moveSpeed','climbSpeed','flySpeed','swimSpeed','mountSpeed','useAction','actionChoice','baldActionOrder','useBonus','bonusChoice','baldBonusOrder','baldReactionOrder','fleetStep','fleetNotes','useReaction','reactionChoice','useSpecial','lumerSpecialChoice','lumerSpecialDetail','mazzyUseAction','mazzyActionChoice','mazzyUseBonus','mazzyBonusChoice','mazzyUseReaction','mazzyReactionChoice','jerbollahUseAction','jerbollahActionCategory','jerbollahUseBonus','jerbollahBonusCategory','jerbollahUseReaction','jerbollahReactionChoice','iarnoUseAction','iarnoActionCategory','iarnoUseBonus','iarnoBonusCategory','iarnoUseReaction','iarnoReactionCategory','lumerUseAction','lumerActionCategory','lumerActionOrder','lumerBonusOrder','lumerReactionOrder','lumerUseNick','lumerNickChoice','lumerUseBonus','lumerBonusCategory','lumerUseReaction','lumerReactionCategory','notes'];
+const fields=['combatantPreset','otherName','target','narration','moveSpeed','climbSpeed','flySpeed','swimSpeed','mountSpeed','useAction','actionChoice','baldActionOrder','useBonus','bonusChoice','baldBonusOrder','baldReactionOrder','fleetStep','fleetNotes','useReaction','reactionChoice','useSpecial','lumerSpecialChoice','lumerSpecialDetail','mazzyUseAction','mazzyActionChoice','mazzyActionOrder','mazzyUseBonus','mazzyBonusChoice','mazzyBonusOrder','mazzyUseReaction','mazzyReactionChoice','mazzyReactionOrder','jerbollahUseAction','jerbollahActionCategory','jerbollahUseBonus','jerbollahBonusCategory','jerbollahUseReaction','jerbollahReactionChoice','iarnoUseAction','iarnoActionCategory','iarnoUseBonus','iarnoBonusCategory','iarnoUseReaction','iarnoReactionCategory','lumerUseAction','lumerActionCategory','lumerActionOrder','lumerBonusOrder','lumerReactionOrder','lumerUseNick','lumerNickChoice','lumerUseBonus','lumerBonusCategory','lumerUseReaction','lumerReactionCategory','notes'];
 const val=id=>String($(id)?.value||'').trim();
 const profiles={
 'Flame Tongue Quarterstaff':{targetField:true,hits:2,mod:'+10',damage:['Bludgeoning','Fire'],effect:['Stunning Strike — CON save DC 17','None']},
@@ -631,21 +632,16 @@ function build(){
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   });
  }else if(isMazzy){
-  if($('mazzyUseAction').checked){
-   s+='ACTION'+nl+'--------------------------------'+nl+'Category: '+val('mazzyActionChoice')+nl;
-   const lines=readPanel('mazzyActionDetail');
+  const mazzySteps=[
+   {name:'ACTION',order:Math.max(1,Math.floor(Number(val('mazzyActionOrder'))||1)),enabled:$('mazzyUseAction').checked,category:val('mazzyActionChoice'),panel:'mazzyActionDetail',key:0},
+   {name:'BONUS ACTION',order:Math.max(1,Math.floor(Number(val('mazzyBonusOrder'))||2)),enabled:$('mazzyUseBonus').checked,category:val('mazzyBonusChoice')||'Not selected',panel:'mazzyBonusDetail',key:1},
+   {name:'REACTION',order:Math.max(1,Math.floor(Number(val('mazzyReactionOrder'))||3)),enabled:$('mazzyUseReaction').checked,category:val('mazzyReactionChoice')||'Not selected',panel:'mazzyReactionDetail',key:2}
+  ];
+  mazzySteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
+   s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
+   const lines=readPanel(step.panel);
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
-  }
-  if($('mazzyUseBonus').checked){
-   s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Category: '+(val('mazzyBonusChoice')||'Not selected')+nl;
-   const lines=readPanel('mazzyBonusDetail');
-   s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
-  }
-  if($('mazzyUseReaction').checked){
-   s+='REACTION'+nl+'--------------------------------'+nl+'Category: '+(val('mazzyReactionChoice')||'Not selected')+nl;
-   const lines=readPanel('mazzyReactionDetail');
-   s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
-  }
+  });
  }else{
   if($('useAction').checked){
    s+='ACTION'+nl+'--------------------------------'+nl+'Type: '+(val('actionChoice')||'Not selected')+nl;
