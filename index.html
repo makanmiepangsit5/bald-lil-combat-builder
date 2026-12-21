@@ -40,7 +40,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 <div class="section"><div class="row"><h3>Bonus Action</h3><label class="check"><input id="lumerUseBonus" type="checkbox"> Include</label></div>
 <label>Bonus Action Category</label><select id="lumerBonusCategory"><option>Attack</option><option>Rogue Feature</option><option>Magic</option><option>Other</option></select><div id="lumerBonusDetail" style="margin-top:10px"></div></div>
 <div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="lumerUseReaction" type="checkbox"> Include</label></div>
-<label>Reaction Category</label><select id="lumerReactionCategory"><option>Opportunity Attack</option><option>Rogue Feature</option></select><div id="lumerReactionDetail" style="margin-top:10px"></div></div>
+<label>Reaction Category</label><select id="lumerReactionCategory"><option>Opportunity Attack</option><option>Rogue Feature</option><option>Other</option></select><div id="lumerReactionDetail" style="margin-top:10px"></div></div>
 </div>
 <div id="baldCombatSections">
 <div class="section">
@@ -546,6 +546,10 @@ function renderLumerReaction(){
  if(cat==='Opportunity Attack'){
   host.innerHTML='<label>Opportunity Attack weapon</label><select class="lumerReactionWeapon">'+lumerReactionOptions.map(x=>'<option>'+x+'</option>').join('')+'</select><div class="lumerReactionCard"></div>';
   const sel=host.querySelector('.lumerReactionWeapon'),draw=()=>{host.querySelector('.lumerReactionCard').innerHTML=lumerCardHtml(sel.value,'Opportunity Attack — '+sel.value);wireAttack(host.querySelector('.lumerReactionCard'));update()};sel.onchange=draw;draw();return
+ }
+ if(cat==='Other'){
+  host.innerHTML='<label>Other Reaction — description / trigger</label><textarea class="detailText" placeholder="Describe the Reaction, its trigger, and its effect..."></textarea>';
+  wireAttack(host);return
  }
  host.innerHTML='<p class="mechanicNote"><strong>Uncanny Dodge</strong></p><p class="mechanicNote">Effect: When an attacker you can see hits with an attack roll, use Reaction to halve the attack’s damage (round down).</p>';return
 }
