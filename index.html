@@ -114,11 +114,6 @@ const mazzyActionOptions=['Unarmed Strike','Giant Slayer Greatsword','Javelin (3
 
 function mazzyField(label,cls,placeholder=''){return '<div><label>'+label+'</label><input class="'+cls+'" placeholder="'+placeholder+'"></div>'}
 function mazzyDamage(label,cls,types,initial=''){return '<div><label>'+label+'</label><select class="'+cls+'">'+types.map(t=>'<option'+(t===initial?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'}
-function mazzyAttackCard(title,profile,index){
- const target='<div><label>Target</label><input class="attackTarget" placeholder="Target for Hit '+(index+1)+'"></div>';
- const baseTypes=profile.baseTypes||(title.includes('Javelin')?['Piercing','Radiant','Slashing']:['Slashing','Radiant','Piercing']);
- const base=profile.fixed?'<div><label>Bludgeoning Damage</label><input class="damage0" value=function mazzyField(label,cls,placeholder=''){return '<div><label>'+label+'</label><input class="'+cls+'" placeholder="'+placeholder+'"></div>'}
-function mazzyDamage(label,cls,types,initial=''){return '<div><label>'+label+'</label><select class="'+cls+'">'+types.map(t=>'<option'+(t===initial?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'}
 function mazzyAttackCard(title,profile,index,hitLabel='Hit'){
  const target='<div><label>Target</label><input class="attackTarget" placeholder="Target for '+hitLabel+' '+(index+1)+'"></div>';
  const damage=profile.fixed
@@ -199,10 +194,15 @@ function renderMazzyReaction(category){
  const host=$('mazzyReactionDetail');host.innerHTML='';
  if(category==='Opportunity Attack')renderMazzyAttackSlots(host,true);
 }
-:['None']},
+const jerbollahAttackProfiles={
+ 'Unarmed Strike':{mod:'+7',damage:['Bludgeoning'],fixed:[4],effect:['None']},
+ 'Greataxe':{mod:'+7',damage:['Slashing'],effect:['None']},
+ 'Mace':{mod:'+7',damage:['Bludgeoning'],effect:['None']},
+ 'Dagger':{mod:'+7',damage:['Piercing'],effect:['None']},
  'Guiding Bolt':{mod:'+9',damage:['Radiant'],effect:['Next attack roll against target before end of your next turn has Advantage']},
  'Spiritual Weapon':{mod:'+9',damage:['Force'],effect:['None']}
 };
+function jerbollahCard(host,name,profile){host.innerHTML=attackCard(name,profile,0);wireAttack(host)}
 function jerbollahCard(host,name,profile){host.innerHTML=attackCard(name,profile,0);wireAttack(host)}
 function renderJerbollahAction(){
  const host=$('jerbollahActionDetail'),cat=val('jerbollahActionCategory');host.innerHTML='';
