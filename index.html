@@ -729,7 +729,7 @@ function renderOtherAbilities(){
     if(type==='select'){
      input=document.createElement('select');
      ['Attack','Multiattack','Spell','Feature','Other'].forEach(value=>{const opt=document.createElement('option');opt.value=value;opt.textContent=value;input.append(opt)});
-    }else if(type==='textarea){input=document.createElement('textarea');input.rows=2;input.placeholder='Describe the ability...'}
+    }else if(type==='textarea'){input=document.createElement('textarea');input.rows=2;input.placeholder='Describe the ability...'}
     else{input=document.createElement('input');input.type='text';input.placeholder=label}
     input.value=ability[field]||'';
     input.oninput=()=>{ability[field]=input.value;if(field==='name')title.textContent=(index+1)+'. '+(ability.name||'New Ability');update()};
