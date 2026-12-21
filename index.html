@@ -587,13 +587,81 @@ function populateOptions(id,items){const el=$(id),current=el.value;el.innerHTML=
 function applyPreset(){const p=val('combatantPreset');$('otherNameWrap').classList.toggle('hide',p!=='Other');if(p!=='Other')$('otherName').value='';const bald=p==='Bald Lil',lumer=p==='Lumer',mazzy=p==='Mazzy',jerbollah=p==='Jerbollah',iarno=p==='Iarno',other=p==='Other';$('otherNpcCreatureSections').classList.toggle('hide',!other);$('mazzyCombatSections').classList.toggle('hide',!mazzy);$('jerbollahCombatSections').classList.toggle('hide',!jerbollah);$('iarnoCombatSections').classList.toggle('hide',!iarno);$('baldCombatSections').classList.toggle('hide',!bald);$('lumerCombatSections').classList.toggle('hide',!lumer);$('lumerSpecialSection').classList.toggle('hide',!lumer);$('useSpecial').checked=false;$('lumerSpecialChoice').value='';$('lumerSpecialDetail').innerHTML='';$('climbSpeed').value=lumer?'30':'';$('baldOnlyNotice').classList.toggle('hide',bald||lumer||mazzy||jerbollah||iarno);if(bald){$('moveSpeed').value='50';$('climbSpeed').value='40';$('flySpeed').value='';$('swimSpeed').value=''}if(jerbollah||iarno){$('moveSpeed').value='30';$('climbSpeed').value=''}$('presetNoticeText').textContent=p+' belum dikonfigurasi. Menu Bald Lil tidak akan digunakan.';if(mazzy){$('moveSpeed').value='30';$('climbSpeed').value='';$('mazzyActionChoice').value='Attacks';$('mazzyBonusChoice').value='';$('mazzyReactionChoice').value='Opportunity Attack'}else if(lumer){$('moveSpeed').value='35';$('climbSpeed').value='30';$('lumerActionCategory').value='Attack';$('lumerBonusCategory').value='Attack';$('lumerReactionCategory').value='Opportunity Attack';$('lumerUseNick').checked=false;$('lumerNickControls').classList.remove('hide');$('lumerNickDetail').classList.add('hide')}else if(bald){$('moveSpeed').value='50';$('climbSpeed').value='40';$('actionChoice').value='Attacks';$('bonusChoice').value='Attacks';$('reactionChoice').value='Opportunity Attack'}update()}
 function movementCost(s){return s.type==='Movement'?Math.max(0,Number(s.distance)||0):Math.floor((Number(val('moveSpeed'))||0)/2)}
 function movementLabel(s){return s.type==='Movement'?s.direction:s.type}
-function movementReport(){if(!movementSteps.length)return '';let x=0,y=0,total=0,out='MOVEMENT ROUTE\\n';movementSteps.forEach((s,i)=>{const cost=movementCost(s);if(s.type==='Movement'){const d=directions[s.direction]||[0,0],sq=Math.round(cost/5);x+=d[0]*sq;y+=d[1]*sq;out+='  '+(i+1)+'. '+s.direction+' — '+cost+' ft (position '+x+', '+y+')\\n'}else out+='  '+(i+1)+'. '+movementLabel(s)+' — '+cost+' ft (stationary step)\\n';total+=cost});const speed=Number(val('moveSpeed'))||0;out+='  Total: '+total+' ft\\n  Remaining: '+(speed-total)+' ft'+(total>speed?' — EXCEEDS SPEED':'')+'\\n';return out+'\\n'}
+function movementReport(){
+ if(!movementSteps.length)return '';
+ let x=0,y=0,total=0;
+ let out='MOVEMENT ROUTE\n';
+ movementSteps.forEach((step,index)=>{
+  const cost=movementCost(step);
+  if(step.type==='Movement'){
+   const direction=directions[step.direction]||[0,0],squares=Math.round(cost/5);
+   x+=direction[0]*squares;
+   y+=direction[1]*squares;
+   out+='  '+(index+1)+'. '+step.direction+' — '+cost+' ft (position '+x+', '+y+')\n';
+  }else{
+   out+='  '+(index+1)+'. '+movementLabel(step)+' — '+cost+' ft (stationary step)\n';
+  }
+  total+=cost;
+ });
+ const speed=Number(val('moveSpeed'))||0;
+ out+='  Total: '+total+' ft\n';
+ out+='  Remaining: '+(speed-total)+' ft'+(total>speed?' — EXCEEDS SPEED':'')+'\n';
+ return out+'\n';
+}
 function renderMovement(){const host=$('movementSteps');host.innerHTML='';let x=0,y=0,total=0;movementSteps.forEach((s,i)=>{s.type=s.type||'Movement';const cost=movementCost(s);if(s.type==='Movement'){const d=directions[s.direction]||[0,0],sq=Math.round(cost/5);x+=d[0]*sq;y+=d[1]*sq}total+=cost;const row=document.createElement('div');row.className='move-step';const num=document.createElement('strong');num.textContent=(i+1)+'.';const type=document.createElement('select');['Movement','Mount','Unmount','Stand Up from Prone'].forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;type.append(o)});type.value=s.type;const dir=document.createElement('select');Object.keys(directions).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;dir.append(o)});dir.value=s.direction||'Up';dir.disabled=s.type!=='Movement';const distance=document.createElement('input');distance.type='number';distance.min='5';distance.step='5';distance.value=s.distance||5;distance.disabled=s.type!=='Movement';const costLabel=document.createElement('span');costLabel.className='coords';costLabel.textContent=cost+' ft';const remove=document.createElement('button');remove.className='btn red small';remove.type='button';remove.textContent='×';row.append(num,type,dir,distance,costLabel,remove);host.append(row);type.onchange=()=>{movementSteps[i].type=type.value;renderMovement();update()};dir.onchange=()=>{movementSteps[i].direction=dir.value;renderMovement();update()};distance.onchange=()=>{movementSteps[i].distance=Math.max(5,Number(distance.value)||5);renderMovement();update()};remove.onclick=()=>{movementSteps.splice(i,1);renderMovement();update()}});$('movementSummary').textContent=total+' ft spent · '+(Number(val('moveSpeed'))-total)+' ft remaining';$('movementPosition').textContent='End: ('+x+', '+y+')';const special=val('moveStepType')!=='Movement';$('moveDirection').disabled=special;$('moveDistance').disabled=special}
 function addMovementStep(){const type=val('moveStepType')||'Movement';movementSteps.push({type,direction:val('moveDirection')||'Up',distance:Math.max(5,Number(val('moveDistance'))||5)});renderMovement();update()}
 function collectTurn(){const readCards=id=>[...$(id).querySelectorAll('.attackCard')].map((e,i)=>{const o={hit:i+1,roll:e.querySelector('.roll')?.value||'',modifier:e.querySelector('.mod')?.value||'',outcome:e.querySelector('.outcome')?.value||'',effects:e.querySelector('.effect')?.value||'',damage:[...e.querySelectorAll('[class^="damage"]')].map(x=>x.value)};return o});return {action:readCards('actionDetail'),bonus:readCards('bonusDetail')}}
-function readPanel(id){const host=$(id),lines=[];if(!host)return lines;host.querySelectorAll('.attackCard').forEach((card,i)=>{const title=card.querySelector('strong')?.textContent||('Hit '+(i+1));const target=card.querySelector('.attackTarget')?.value.trim(),roll=card.querySelector('.roll')?.value.trim(),mod=card.querySelector('.mod')?.value.trim(),outcome=card.querySelector('.outcome')?.value;if(target)lines.push('    Target: '+target);const damages=[...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].map((x,j)=>({label:card.querySelectorAll('input[class^="damage"],select[class^="damage"]')[j]?.parentElement?.querySelector('label')?.textContent||'Damage',value:x.value.trim()})).filter(x=>x.value);const effect=card.querySelector('.effect')?.value;lines.push('  '+title);if(roll||mod){const bonus=Number(mod)||0,total=roll?Number(roll)+bonus:null;lines.push('    Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));}if(outcome)lines.push('    Roll State: '+outcome);damages.forEach(d=>lines.push('    '+d.label+': '+d.value));if(effect&&effect!=='None')lines.push('    Effect: '+effect);else lines.push('    Effect: None')});host.querySelectorAll('p.mechanicNote').forEach(x=>{if(x.textContent.trim())lines.push('  '+x.textContent.trim())});host.querySelectorAll('textarea.detailText').forEach(x=>{if(x.value.trim())lines.push('  Details: '+x.value.trim())});host.querySelectorAll('input:not(.roll):not(.mod):not([class^="damage"]),select:not(.outcome):not(.effect)').forEach(x=>{if(x.closest('.dashMovementBuilder'))return;if(x.value.trim()){const label=x.parentElement?.querySelector('label')?.textContent||x.className||'Detail';lines.push('  '+label+': '+x.value.trim())}});return lines}
+function readPanel(id){
+ const host=$(id),lines=[];
+ if(!host)return lines;
+
+ // Serialize attack cards once; do not collect their child fields again below.
+ host.querySelectorAll('.attackCard').forEach((card,index)=>{
+  const title=card.querySelector('strong')?.textContent||('Hit '+(index+1));
+  const target=card.querySelector('.attackTarget')?.value.trim();
+  const roll=card.querySelector('.roll')?.value.trim();
+  const mod=card.querySelector('.mod')?.value.trim();
+  const outcome=card.querySelector('.outcome')?.value;
+  if(target)lines.push('    Target: '+target);
+
+  const damageFields=[...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')];
+  damageFields.forEach(field=>{
+   if(!field.value.trim())return;
+   const label=field.parentElement?.querySelector('label')?.textContent||'Damage';
+   lines.push('    '+label+': '+field.value.trim());
+  });
+
+  const effect=card.querySelector('.effect')?.value;
+  lines.push('  '+title);
+  if(roll||mod){
+   const bonus=Number(mod)||0,total=roll?Number(roll)+bonus:null;
+   lines.push('    Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
+  }
+  if(outcome)lines.push('    Roll State: '+outcome);
+  if(effect&&effect!=='None')lines.push('    Effect: '+effect);
+  else lines.push('    Effect: None');
+ });
+
+ host.querySelectorAll('p.mechanicNote').forEach(note=>{
+  if(note.textContent.trim())lines.push('  '+note.textContent.trim());
+ });
+ host.querySelectorAll('textarea.detailText').forEach(field=>{
+  if(field.value.trim())lines.push('  Details: '+field.value.trim());
+ });
+
+ host.querySelectorAll('input:not(.roll):not(.mod):not([class^="damage"]),select:not(.outcome):not(.effect)').forEach(field=>{
+  if(field.closest('.dashMovementBuilder')||field.closest('.attackCard'))return;
+  if(field.matches('.baldWeapon,.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack'))return;
+  if(field.closest('.baldActionPair'))return;
+  if(field.value.trim()){
+   const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
+   lines.push('  '+label+': '+field.value.trim());
+  }
+ });
+ return lines;
+}
 function build(){
- const nl='\\n';
+ const nl='\n';
  let s='THE CHRONICLES OF BALD LIL'+nl+'COMBAT TURN DECLARATION'+nl+'================================'+nl;
  const preset=val('combatantPreset'),isMazzy=preset==='Mazzy',isJerbollah=preset==='Jerbollah',isIarno=preset==='Iarno';
  const combatant=preset==='Other'?(val('otherName')||'Unspecified NPC / Creature'):preset;
