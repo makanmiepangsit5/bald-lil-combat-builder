@@ -275,7 +275,7 @@ function renderBaldAction(){
  if(cat==='Attacks'){
   host.innerHTML='<label>Attack Combination</label><div class="baldActionPair"></div><div class="baldPairCards"></div>';
   const pair=host.querySelector('.baldActionPair'),cards=host.querySelector('.baldPairCards');
-  const choices=['Unarmed Strike','Flame Tongue Quarterstaff'];
+  const choices=['Unarmed Strike','Flame Tongue Quarterstaff','Shortbow','Longbow'];
   pair.innerHTML='<div class="grid"><div><label>Attack 1</label><select class="baldWeapon1">'+choices.map(x=>'<option>'+x+'</option>').join('')+'</select></div><div><label>Attack 2</label><select class="baldWeapon2">'+choices.map(x=>'<option>'+x+'</option>').join('')+'</select></div></div>';
   const draw=()=>{cards.innerHTML=[1,2].map((n)=>{const key=pair.querySelector('.baldWeapon'+n).value,p=profiles[key];return '<div class="entry">'+baldAttackCard(key,p,n-1)+'</div>'}).join('');wireAttack(cards);update()};
   pair.querySelectorAll('select').forEach(x=>x.onchange=draw);draw();return;
