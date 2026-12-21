@@ -147,7 +147,7 @@ function renderJerbollahAction(){
  if(sel.value==='Spirit Guardians')x='<p>15-ft radius centered on Jerbollah. WIS save DC 17 or take Radiant damage and have Speed halved.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
  if(sel.value==='Guardian of Faith')x='<p>Summon a Large spectral guardian within 30 ft. An enemy entering a space within 10 ft of it for the first time on a turn, or starting its turn there, makes a DEX save DC 17. Failed save: 20 Radiant damage; success: half damage. Guardian vanishes after dealing 60 total damage.</p>'+field('Guardian location / targets','jerbTarget','Notes');
  if(sel.value==='Mass Cure Wounds')x=field('Targets (max 6, within 30-ft radius)','jerbTarget','Creature names')+field('Healing HP per target','jerbHeal','HP');
- if(sel.value==='Sun Beam')x='<p>CON save DC 18 or take Radiant damage and become Blinded for 1 minute.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
+ if(sel.value==='Sun Beam')x='<p>CON save DC 17 or take Radiant damage and become Blinded for 1 minute.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
  d.innerHTML=x;wireAttack(d)
  };sel.onchange=()=>{draw();update()};draw()
 }
