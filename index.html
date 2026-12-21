@@ -58,9 +58,9 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 
 </div>
 <div id="mazzyCombatSections" class="hide">
-<div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="mazzyUseAction" type="checkbox" checked> Include</label></div><label>Action Type</label><select id="mazzyActionChoice"><option>Attacks</option><option>Channel Divinity</option><option>Magic</option><option>Other</option></select><div id="mazzyActionDetail"></div></div>
-<div class="section"><div class="row"><h3>Bonus Action</h3><label class="check"><input id="mazzyUseBonus" type="checkbox"> Include</label></div><label>Bonus Action</label><select id="mazzyBonusChoice"><option value="">Select Bonus Action</option><option>Lay on Hands — Heal</option><option>Lay on Hands — Purify Poison</option><option>Divine Favor</option><option>Divine Smite</option><option>Healing Word</option><option>Searing Smite</option><option>Shield of Faith</option><option>Lesser Restoration</option><option>Magic Weapon</option><option>Shining Smite</option><option>Other</option></select><div id="mazzyBonusDetail"></div></div>
-<div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="mazzyUseReaction" type="checkbox"> Include</label></div><label>Reaction</label><select id="mazzyReactionChoice"><option value="">Select Reaction</option><option>Opportunity Attack — Unarmed Strike</option><option>Opportunity Attack — Giant Slayer Greatsword</option><option>Opportunity Attack — Javelin (30/120)</option><option>Opportunity Attack — Longsword</option></select><div id="mazzyReactionDetail"></div></div>
+<div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="mazzyUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="mazzyActionChoice"><option>Attacks</option><option>Channel Divinity</option><option>Magic</option><option>Other</option></select><div id="mazzyActionDetail"></div></div>
+<div class="section"><div class="row"><h3>Bonus Action</h3><label class="check"><input id="mazzyUseBonus" type="checkbox"> Include</label></div><label>Bonus Action Category</label><select id="mazzyBonusChoice"><option value="">Select Category</option><option>Lay on Hands</option><option>Magic</option><option>Other</option></select><div id="mazzyBonusDetail"></div></div>
+<div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="mazzyUseReaction" type="checkbox"> Include</label></div><label>Reaction Category</label><select id="mazzyReactionChoice"><option>Opportunity Attack</option></select><div id="mazzyReactionDetail"></div></div>
 </div>
 <div id="jerbollahCombatSections" class="hide">
 <div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="jerbollahUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="jerbollahActionCategory"><option>Attacks</option><option>Channel Divinity</option><option>Spells</option></select><div id="jerbollahActionDetail"></div></div>
@@ -105,86 +105,101 @@ const lumerProfiles={
 'Shortsword':{targetField:true,hits:1,mod:'+9',damage:['Piercing','Force'],effect:['Vex','None']}
 };
 const mazzyProfiles={
-'Unarmed Strike':{mod:'+9',damage:['Bludgeoning'],fixed:['5'],effect:['None']},
-'Giant Slayer Greatsword':{mod:'+10',damage:['Slashing / Radiant','Radiant'],effect:['Graze — on a miss, deal 5 Slashing / Radiant','None']},
-'Javelin (30/120)':{mod:'+9',damage:['Piercing / Radiant','Radiant'],range:'30/120',effect:['None']},
-'Longsword':{mod:'+9',damage:['Slashing / Radiant','Radiant'],effect:['Sap — target details','Graze — on a miss, deal 5 Slashing / Radiant','Sap — target details']},
-'Opportunity Attack — Unarmed Strike':{mod:'+9',damage:['Bludgeoning'],fixed:['5'],effect:['None']},
-'Opportunity Attack — Giant Slayer Greatsword':{mod:'+10',damage:['Slashing / Radiant','Radiant'],effect:['Graze — on a miss, deal 5 Slashing / Radiant','None']},
-'Opportunity Attack — Javelin (30/120)':{mod:'+9',damage:['Piercing / Radiant','Radiant'],range:'30/120',effect:['None']},
-'Opportunity Attack — Longsword':{mod:'+9',damage:['Slashing / Radiant','Radiant'],effect:['Sap — target details','None']}
+'Unarmed Strike':{mod:'+9',fixed:['5'],effect:['None']},
+'Giant Slayer Greatsword':{mod:'+10',baseTypes:['Slashing','Radiant'],extraDamage:true,range:'Melee',effect:['Graze — on a miss, deal 5 Slashing / Radiant']},
+'Javelin (30/120)':{mod:'+9',baseTypes:['Piercing','Radiant'],extraDamage:true,range:'30/120 ft.',effect:['None']},
+'Longsword':{mod:'+9',baseTypes:['Slashing','Radiant'],extraDamage:true,effect:['Sap — target details']}
 };
 const mazzyActionOptions=['Unarmed Strike','Giant Slayer Greatsword','Javelin (30/120)','Longsword'];
-const mazzyReactionOptions=['Opportunity Attack — Unarmed Strike','Opportunity Attack — Giant Slayer Greatsword','Opportunity Attack — Javelin (30/120)','Opportunity Attack — Longsword'];
 
 function mazzyField(label,cls,placeholder=''){return '<div><label>'+label+'</label><input class="'+cls+'" placeholder="'+placeholder+'"></div>'}
 function mazzyDamage(label,cls,types,initial=''){return '<div><label>'+label+'</label><select class="'+cls+'">'+types.map(t=>'<option'+(t===initial?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'}
 function mazzyAttackCard(title,profile,index){
  const target='<div><label>Target</label><input class="attackTarget" placeholder="Target for Hit '+(index+1)+'"></div>';
  const baseTypes=profile.baseTypes||(title.includes('Javelin')?['Piercing','Radiant','Slashing']:['Slashing','Radiant','Piercing']);
- const base=profile.fixed?'<div><label>Bludgeoning Damage</label><input class="damage0" value="5" readonly aria-readonly="true"></div>':mazzyField('Base Damage','damage0','Dice / amount');
- const extra=profile.fixed?'':mazzyField('Radiant Damage','damage1','Dice / amount');
+ const base=profile.fixed?'<div><label>Bludgeoning Damage</label><input class="damage0" value=function mazzyField(label,cls,placeholder=''){return '<div><label>'+label+'</label><input class="'+cls+'" placeholder="'+placeholder+'"></div>'}
+function mazzyDamage(label,cls,types,initial=''){return '<div><label>'+label+'</label><select class="'+cls+'">'+types.map(t=>'<option'+(t===initial?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'}
+function mazzyAttackCard(title,profile,index,hitLabel='Hit'){
+ const target='<div><label>Target</label><input class="attackTarget" placeholder="Target for '+hitLabel+' '+(index+1)+'"></div>';
+ const damage=profile.fixed
+  ? '<div><label>Bludgeoning Damage</label><input class="damage0" value="'+profile.fixed[0]+'" readonly aria-readonly="true"></div>'
+  : mazzyDamage('Base Damage Type','weaponType0',profile.baseTypes,profile.baseTypes[0])+mazzyField('Base Damage','damage0','Dice / amount')+(profile.extraDamage?mazzyDamage('Additional Damage Type','weaponType1',['Radiant'],'Radiant')+mazzyField('Additional Damage','damage1','Optional dice / amount'):'');
+ const range=profile.range?'<p class="mechanicNote">Range: '+profile.range+'</p>':'';
  const effect='<div style="margin-top:8px"><label>Effect</label><select class="effect">'+profile.effect.map(x=>'<option>'+x+'</option>').join('')+'</select></div>';
- return '<div class="entry attackCard"><div class="row"><strong>'+title+' — Hit '+(index+1)+'</strong><span class="muted">Attack Modifier '+profile.mod+'</span></div>'+target+'<div class="grid3">'+mazzyField('Attack Roll (d20)','roll','Enter d20 result')+'<div><label>Fixed Modifier</label><input class="mod" value="'+profile.mod+'" readonly aria-readonly="true"></div><div><label>Roll State</label><select class="outcome"><option value="">Not specified</option><option>Normal</option><option>Advantage</option><option>Disadvantage</option><option>Critical Hit</option><option>Critical Miss</option></select></div></div><div class="grid" style="margin-top:8px">'+(profile.fixed?base:mazzyDamage('Base Damage Type','damageType0',baseTypes,baseTypes[0])+base+mazzyDamage('Bonus Damage Type','damageType1',['Radiant'],'Radiant')+extra)+'</div>'+effect+'</div>';
+ return '<div class="entry attackCard"><div class="row"><strong>'+title+' — '+hitLabel+' '+(index+1)+'</strong><span class="muted">Attack Modifier '+profile.mod+'</span></div>'+target+'<div class="grid3">'+mazzyField('Attack Roll (d20)','roll','Enter d20 result')+'<div><label>Fixed Modifier</label><input class="mod" value="'+profile.mod+'" readonly aria-readonly="true"></div><div><label>Roll State</label><select class="outcome"><option value="">Not specified</option><option>Normal</option><option>Advantage</option><option>Disadvantage</option><option>Critical Hit</option><option>Critical Miss</option></select></div></div>'+range+'<div class="grid" style="margin-top:8px">'+damage+'</div>'+effect+'</div>';
 }
-function renderMazzyWeapon(host,choice,reaction=false){
- const key=reaction?choice.replace('Opportunity Attack — ',''):choice,profile=mazzyProfiles[key];if(!profile){host.innerHTML='';return}
- const count=reaction?1:2;
- host.innerHTML=Array.from({length:count},(_,i)=>mazzyAttackCard(key,profile,i)).join('');
+function renderMazzyAttackSlots(host,reaction=false){
+ const count=reaction?1:2,selectPrefix=reaction?'mazzyReactionWeapon':'mazzyActionWeapon',cardPrefix=reaction?'mazzyReactionCard':'mazzyActionCard';
+ host.innerHTML=Array.from({length:count},(_,i)=>'<div class="entry"><label>'+(reaction?'Opportunity Attack Weapon':'Weapon for Hit '+(i+1))+'</label><select class="mazzyWeaponChoice" id="'+selectPrefix+(i+1)+'">'+mazzyActionOptions.map(x=>'<option>'+x+'</option>').join('')+'</select><div id="'+cardPrefix+(i+1)+'"></div></div>').join('');
+ for(let i=0;i<count;i++){
+  const sel=$(selectPrefix+(i+1)),cardHost=$(cardPrefix+(i+1));
+  const draw=()=>{const key=sel.value;cardHost.innerHTML=mazzyAttackCard(key,mazzyProfiles[key],i,reaction?'Attack':'Hit');wireAttack(cardHost);update()};
+  sel.onchange=draw;draw();
+ }
  wireAttack(host);
 }
 function renderMazzyAction(){
  const host=$('mazzyActionDetail'),cat=val('mazzyActionChoice');host.innerHTML='';
- if(cat==='Attacks'){
-  host.innerHTML='<label>Weapon / Attack</label><select id="mazzyAttackChoice">'+mazzyActionOptions.map(x=>'<option>'+x+'</option>').join('')+'</select><div id="mazzyAttackCards"></div>';
-  const sel=$('mazzyAttackChoice'),draw=()=>{renderMazzyWeapon($('mazzyAttackCards'),sel.value);update()};sel.onchange=draw;draw();return;
- }
+ if(cat==='Attacks'){renderMazzyAttackSlots(host,false);return}
  if(cat==='Channel Divinity'){
-  host.innerHTML='<label>Channel Divinity</label><select id="mazzyDivinityChoice"><option>Abjure Foes</option></select><div class="entry"><p>Choose up to 4 visible creatures within 60 ft. Each target makes a Wisdom saving throw. On a failure, it is Frightened for 1 minute or until it takes any damage. While Frightened this way, it can take only one of the following on its turn: move, action, or Bonus Action.</p>'+mazzyField('Targets (maximum 4)','mazzyTargets','Creature names')+mazzyField('Wisdom Save DC','mazzySaveDC','DC')+'</div>';wireAttack(host);return;
+  host.innerHTML='<label>Channel Divinity</label><select id="mazzyDivinityChoice"><option>Abjure Foes</option></select><div class="entry"><p class="mechanicNote">Choose up to 4 visible creatures within 60 ft. Each target makes a Wisdom saving throw. On a failure, it is Frightened for 1 minute or until it takes any damage. While Frightened this way, it can take only one of the following on its turn: move, action, or Bonus Action.</p>'+mazzyField('Targets (maximum 4)','mazzyTargets','Creature names')+mazzyField('Wisdom Save DC','mazzySaveDC','DC')+'</div>';wireAttack(host);return;
  }
  if(cat==='Magic'){
   host.innerHTML='<label>Spell</label><select id="mazzyActionSpell"><option>Sacred Flame</option><option>Command</option><option>Cure Wounds</option><option>Find Steed</option><option>Warding Bond</option></select><div id="mazzyActionSpellDetail"></div>';
   const sel=$('mazzyActionSpell'),d=$('mazzyActionSpellDetail'),draw=()=>{let x='';
-   if(sel.value==='Sacred Flame')x='<p>Target makes a Dexterity saving throw, DC 17, or takes Radiant damage.</p>'+mazzyField('Target','mazzyTarget')+mazzyField('Radiant Damage','mazzyDamage','Damage');
-   if(sel.value==='Command')x='<p>Target makes a Wisdom saving throw, DC 17.</p>'+mazzyField('Target','mazzyTarget')+'<label>Command</label><select class="mazzyCommand"><option>Approach</option><option>Drop</option><option>Flee</option><option>Grovel</option><option>Halt</option></select>';
+   if(sel.value==='Sacred Flame')x='<p class="mechanicNote">Target makes a Dexterity saving throw, DC 17, or takes Radiant damage.</p>'+mazzyField('Target','mazzyTarget')+mazzyField('Radiant Damage','mazzyDamage','Damage');
+   if(sel.value==='Command')x='<p class="mechanicNote">Target makes a Wisdom saving throw, DC 17.</p>'+mazzyField('Target','mazzyTarget')+'<label>Command</label><select id="mazzyCommandChoice"><option>Approach</option><option>Drop</option><option>Flee</option><option>Grovel</option><option>Halt</option></select><div id="mazzyCommandEffect"></div>';
    if(sel.value==='Cure Wounds')x=mazzyField('Target','mazzyTarget')+mazzyField('Healing HP','mazzyHeal','HP');
-   if(sel.value==='Find Steed')x='<p>Summon a steed using Find Steed.</p>'+mazzyField('Steed / appearance notes','mazzyTarget');
-   if(sel.value==='Warding Bond')x='<p>Target gains resistance to all damage and +1 AC and saving throws.</p>'+mazzyField('Target','mazzyTarget');
-   d.innerHTML=x;wireAttack(d)
+   if(sel.value==='Find Steed')x='<p class="mechanicNote">Summon a steed using Find Steed.</p>'+mazzyField('Steed / appearance notes','mazzyTarget');
+   if(sel.value==='Warding Bond')x='<p class="mechanicNote">Target gains resistance to all damage and +1 AC and saving throws.</p>'+mazzyField('Target','mazzyTarget');
+   d.innerHTML=x;
+   if(sel.value==='Command'){
+    const cmd=$('mazzyCommandChoice'),effect=$('mazzyCommandEffect');
+    const descriptions={
+     'Approach':'The target moves toward you by the shortest and most direct route, ending its turn if it moves within 5 feet of you.',
+     'Drop':'The target drops whatever it is holding and then ends its turn.',
+     'Flee':'The target has the Prone condition and then ends its turn.',
+     'Grovel':'The target has the Prone condition and then ends its turn.',
+     'Halt':'On its turn, the target doesn’t move and takes no action or bonus action.'
+    };
+    const drawEffect=()=>{effect.innerHTML='<p class="mechanicNote">Effect — '+descriptions[cmd.value]+'</p>';update()};
+    cmd.onchange=drawEffect;drawEffect();
+   }
+   wireAttack(d)
   };sel.onchange=()=>{draw();update()};draw();return;
  }
  host.innerHTML='<label>Action details</label><textarea class="detailText" placeholder="Dash, Disengage, Dodge, Help, Hide, Ready, Search, Use an Object, or other action..."></textarea>';wireAttack(host)
 }
-function renderMazzyBonus(choice){
- const host=$('mazzyBonusDetail');host.innerHTML='';if(!choice)return;
- if(choice==='Lay on Hands — Heal'){host.innerHTML=mazzyField('Target','mazzyTarget')+mazzyField('Healing HP','mazzyHeal','HP')}
- else if(choice==='Lay on Hands — Purify Poison'){host.innerHTML=mazzyField('Target','mazzyTarget')+'<p>Spend 5 HP from Lay on Hands to remove the Poisoned condition.</p>'}
- else if(choice==='Divine Favor')host.innerHTML='<p>Self: weapon attacks deal an extra 1d4 Radiant damage on a hit.</p>';
- else if(choice==='Divine Smite')host.innerHTML=mazzyField('Target','mazzyTarget')+mazzyField('Extra Radiant Damage','mazzyDamage','Damage from attack');
- else if(choice==='Healing Word')host.innerHTML=mazzyField('Target','mazzyTarget')+mazzyField('Healing HP','mazzyHeal','HP');
- else if(choice==='Searing Smite')host.innerHTML=mazzyField('Target','mazzyTarget')+mazzyField('Initial Extra Fire Damage','mazzyDamage','Damage')+'<p>At the start of each of the target’s turns until the spell ends, it takes the entered Fire damage and makes a Constitution saving throw. On a failure, the effect continues; on a success, it ends.</p>'+mazzyField('Constitution Save DC','mazzySaveDC','DC');
- else if(choice==='Shield of Faith')host.innerHTML=mazzyField('Target','mazzyTarget')+'<p>Target gains +2 AC for 10 minutes.</p>';
- else if(choice==='Lesser Restoration')host.innerHTML=mazzyField('Target','mazzyTarget')+'<label>Condition to end</label><select class="mazzyCondition"><option>Blinded</option><option>Deafened</option><option>Paralyzed</option><option>Poisoned</option></select>';
- else if(choice==='Magic Weapon')host.innerHTML='<p>Self: one nonmagical weapon becomes magical and gains +1 to attack and damage rolls.</p>'+mazzyField('Weapon','mazzyTarget');
- else if(choice==='Shining Smite')host.innerHTML=mazzyField('Target','mazzyTarget')+mazzyField('Extra Radiant Damage','mazzyDamage','Damage from attack')+'<p>Target sheds Bright Light in a 5-ft radius, attacks against it have Advantage, and it cannot benefit from the Invisible condition.</p>';
- else host.innerHTML='<label>Bonus Action details</label><textarea class="detailText"></textarea>';
- wireAttack(host)
+function renderMazzyBonus(category){
+ const host=$('mazzyBonusDetail');host.innerHTML='';if(!category)return;
+ if(category==='Lay on Hands'){
+  host.innerHTML='<label>Lay on Hands Option</label><select id="mazzyBonusActionChoice"><option>Lay on Hands: Heal</option><option>Lay on Hands: Purify Poison</option></select><div id="mazzyBonusActionDetail"></div>';
+ }else if(category==='Magic'){
+  host.innerHTML='<label>Magic Bonus Action</label><select id="mazzyBonusActionChoice"><option>Divine Favor</option><option>Divine Smite</option><option>Healing Word</option><option>Searing Smite</option><option>Shield of Faith</option><option>Lesser Restoration</option><option>Magic Weapon</option><option>Shining Smite</option></select><div id="mazzyBonusActionDetail"></div>';
+ }else{
+  host.innerHTML='<label>Other Bonus Action</label><textarea class="detailText" placeholder="Describe another Bonus Action..."></textarea>';wireAttack(host);return;
+ }
+ const sel=$('mazzyBonusActionChoice'),detail=$('mazzyBonusActionDetail');
+ const draw=()=>{
+  const option=sel.value;let x='';
+  if(option==='Lay on Hands: Heal')x=mazzyField('Target','mazzyTarget')+mazzyField('Healing HP','mazzyHeal','HP');
+  else if(option==='Lay on Hands: Purify Poison')x=mazzyField('Target','mazzyTarget')+'<p class="mechanicNote">Spend 5 HP from Lay on Hands to remove the Poisoned condition.</p>';
+  else if(option==='Divine Favor')x='<p class="mechanicNote">Self: weapon attacks deal an extra 1d4 Radiant damage on a hit.</p>';
+  else if(option==='Divine Smite')x=mazzyField('Target','mazzyTarget')+mazzyField('Extra Radiant Damage','mazzyDamage','Damage from attack');
+  else if(option==='Healing Word')x=mazzyField('Target','mazzyTarget')+mazzyField('Healing HP','mazzyHeal','HP');
+  else if(option==='Searing Smite')x=mazzyField('Target','mazzyTarget')+mazzyField('Initial Extra Fire Damage','mazzyDamage','Damage')+'<p class="mechanicNote">At the start of each of the target’s turns until the spell ends, it takes the entered Fire damage and makes a Constitution saving throw. On a failure, the effect continues; on a success, it ends.</p>'+mazzyField('Constitution Save DC','mazzySaveDC','DC');
+  else if(option==='Shield of Faith')x=mazzyField('Target','mazzyTarget')+'<p class="mechanicNote">Target gains +2 AC for 10 minutes.</p>';
+  else if(option==='Lesser Restoration')x=mazzyField('Target','mazzyTarget')+'<label>Condition to end</label><select class="mazzyCondition"><option>Blinded</option><option>Deafened</option><option>Paralyzed</option><option>Poisoned</option></select>';
+  else if(option==='Magic Weapon')x='<p class="mechanicNote">Self: one nonmagical weapon becomes magical and gains +1 to attack and damage rolls.</p>'+mazzyField('Weapon','mazzyTarget');
+  else if(option==='Shining Smite')x=mazzyField('Target','mazzyTarget')+mazzyField('Extra Radiant Damage','mazzyDamage','Damage from attack')+'<p class="mechanicNote">Target sheds Bright Light in a 5-ft radius, attacks against it have Advantage, and it cannot benefit from the Invisible condition.</p>';
+  detail.innerHTML=x;wireAttack(detail);update();
+ };sel.onchange=draw;draw();
 }
-function renderMazzyReaction(choice){
- const host=$('mazzyReactionDetail');if(!choice){host.innerHTML='';return}
- renderMazzyWeapon(host,choice,true)
+function renderMazzyReaction(category){
+ const host=$('mazzyReactionDetail');host.innerHTML='';
+ if(category==='Opportunity Attack')renderMazzyAttackSlots(host,true);
 }
-
-const lumerActionOptions=['Unarmed Strike','Dagger of Venom','Dagger','Dragon Slayer Shortsword','Hand Crossbow (30/120)','Rapier of Stealing','Scimitar'];
-const lumerNickOptions=['Dagger of Venom','Dagger','Scimitar'];
-const lumerBonusOptions=['Dagger of Venom','Dagger','Dragon Slayer Shortsword','Shortsword','Hand Crossbow (30/120)'];
-const lumerReactionOptions=['Unarmed Strike','Dagger of Venom','Dagger','Dragon Slayer Shortsword','Rapier of Stealing','Scimitar'];
-
-const jerbollahAttackProfiles={
- 'Unarmed Strike':{mod:'+7',damage:['Bludgeoning'],fixed:[4],effect:['None']},
- 'Greataxe':{mod:'+7',damage:['Slashing'],effect:['None']},
- 'Mace':{mod:'+7',damage:['Bludgeoning'],effect:['None']},
- 'Dagger':{mod:'+7',damage:['Piercing'],effect:['None']},
+:['None']},
  'Guiding Bolt':{mod:'+9',damage:['Radiant'],effect:['Next attack roll against target before end of your next turn has Advantage']},
  'Spiritual Weapon':{mod:'+9',damage:['Force'],effect:['None']}
 };
@@ -474,7 +489,7 @@ function renderLumerSpecial(choice){
 }
 function renderReaction(choice){const h=$('reactionDetail');h.innerHTML='';if(profiles[choice]){const p=profiles[choice];h.innerHTML=attackCard(choice,p,0);h.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',update));return}let html='';if(choice==='Deflect Attack (Energy)')html=field('Damage Reduction (all damage)','reduce','Amount');if(choice==='Deflect Attack: Redirect Attack')html=field('Damage Reduction (all damage)','reduce','Amount')+field('Redirect target','redirectTarget','Target')+'<div><label>Damage Type</label><select class="redirectType">'+['Acid','Bludgeoning','Cold','Fire','Force','Lightning','Necrotic','Piercing','Poison','Psychic','Radiant','Slashing','Thunder'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+field('Redirect Damage','redirectDamage','Amount / dice')+'<p class="muted">Redirect Attack hanya jika damage berhasil dikurangi menjadi 0. DEX save DC 17.</p>';if(choice==='Slow Fall')html='<div class="entry"><label>Falling Damage Reduced</label><input class="fallReduce" type="number" value="65" readonly aria-readonly="true"><p class="muted">Fixed preset: 65 damage reduction.</p></div>';if(choice==='Other')html='<label>Reaction description</label><textarea class="detailText"></textarea>';h.innerHTML=html;h.querySelectorAll('input,select,textarea').forEach(x=>x.addEventListener('input',update))}
 function populateOptions(id,items){const el=$(id),current=el.value;el.innerHTML='<option value="">Select</option>'+items.map(x=>'<option value="'+x+'">'+x+'</option>').join('')+'<option value="Other">Other</option>';if(items.includes(current))el.value=current}
-function applyPreset(){const p=val('combatantPreset');$('otherNameWrap').classList.toggle('hide',p!=='Other');if(p!=='Other')$('otherName').value='';const bald=p==='Bald Lil',lumer=p==='Lumer',mazzy=p==='Mazzy',jerbollah=p==='Jerbollah',iarno=p==='Iarno';$('mazzyCombatSections').classList.toggle('hide',!mazzy);$('jerbollahCombatSections').classList.toggle('hide',!jerbollah);$('iarnoCombatSections').classList.toggle('hide',!iarno);$('baldCombatSections').classList.toggle('hide',!bald);$('lumerCombatSections').classList.toggle('hide',!lumer);$('lumerSpecialSection').classList.toggle('hide',!lumer);$('useSpecial').checked=false;$('lumerSpecialChoice').value='';$('lumerSpecialDetail').innerHTML='';$('climbSpeed').value=lumer?'30':'';$('baldOnlyNotice').classList.toggle('hide',bald||lumer||mazzy||jerbollah||iarno);if(bald){$('moveSpeed').value='50';$('climbSpeed').value='40';$('flySpeed').value='';$('swimSpeed').value=''}if(jerbollah||iarno){$('moveSpeed').value='30';$('climbSpeed').value=''}$('presetNoticeText').textContent=p==='Other'?'Preset NPC / Creature belum dikonfigurasi. Berikan daftar statistik dan kemampuan untuk membuat Action Economy manual.':p+' belum dikonfigurasi. Menu Bald Lil tidak akan digunakan.';if(mazzy){$('moveSpeed').value='30';$('climbSpeed').value='';$('mazzyActionChoice').value='Attacks';$('bonusChoice').value='';$('reactionChoice').value='';populateOptions('bonusChoice',['Lay on Hands — Heal','Lay on Hands — Purify Poison','Divine Favor','Divine Smite','Healing Word','Searing Smite','Shield of Faith','Lesser Restoration','Magic Weapon','Shining Smite']);populateOptions('reactionChoice',mazzyReactionOptions)}else if(lumer){$('moveSpeed').value='35';$('climbSpeed').value='30';$('lumerActionCategory').value='Attack';$('lumerBonusCategory').value='Attack';$('lumerReactionCategory').value='Opportunity Attack';$('lumerUseNick').checked=false;$('lumerNickControls').classList.remove('hide');$('lumerNickDetail').classList.add('hide')}else if(bald){$('moveSpeed').value='50';$('climbSpeed').value='40';$('actionChoice').value='Attacks';$('bonusChoice').value='Attacks';$('reactionChoice').value='Opportunity Attack'}update()}
+function applyPreset(){const p=val('combatantPreset');$('otherNameWrap').classList.toggle('hide',p!=='Other');if(p!=='Other')$('otherName').value='';const bald=p==='Bald Lil',lumer=p==='Lumer',mazzy=p==='Mazzy',jerbollah=p==='Jerbollah',iarno=p==='Iarno';$('mazzyCombatSections').classList.toggle('hide',!mazzy);$('jerbollahCombatSections').classList.toggle('hide',!jerbollah);$('iarnoCombatSections').classList.toggle('hide',!iarno);$('baldCombatSections').classList.toggle('hide',!bald);$('lumerCombatSections').classList.toggle('hide',!lumer);$('lumerSpecialSection').classList.toggle('hide',!lumer);$('useSpecial').checked=false;$('lumerSpecialChoice').value='';$('lumerSpecialDetail').innerHTML='';$('climbSpeed').value=lumer?'30':'';$('baldOnlyNotice').classList.toggle('hide',bald||lumer||mazzy||jerbollah||iarno);if(bald){$('moveSpeed').value='50';$('climbSpeed').value='40';$('flySpeed').value='';$('swimSpeed').value=''}if(jerbollah||iarno){$('moveSpeed').value='30';$('climbSpeed').value=''}$('presetNoticeText').textContent=p==='Other'?'Preset NPC / Creature belum dikonfigurasi. Berikan daftar statistik dan kemampuan untuk membuat Action Economy manual.':p+' belum dikonfigurasi. Menu Bald Lil tidak akan digunakan.';if(mazzy){$('moveSpeed').value='30';$('climbSpeed').value='';$('mazzyActionChoice').value='Attacks';$('mazzyBonusChoice').value='';$('mazzyReactionChoice').value='Opportunity Attack'}else if(lumer){$('moveSpeed').value='35';$('climbSpeed').value='30';$('lumerActionCategory').value='Attack';$('lumerBonusCategory').value='Attack';$('lumerReactionCategory').value='Opportunity Attack';$('lumerUseNick').checked=false;$('lumerNickControls').classList.remove('hide');$('lumerNickDetail').classList.add('hide')}else if(bald){$('moveSpeed').value='50';$('climbSpeed').value='40';$('actionChoice').value='Attacks';$('bonusChoice').value='Attacks';$('reactionChoice').value='Opportunity Attack'}update()}
 function movementReport(){if(!movementSteps.length)return '';let x=0,y=0,total=0,out='MOVEMENT ROUTE\n';movementSteps.forEach((s,i)=>{const d=directions[s.direction]||[0,0],dist=Math.max(0,Number(s.distance)||0),sq=Math.round(dist/5);x+=d[0]*sq;y+=d[1]*sq;total+=dist;out+='  '+(i+1)+'. '+s.direction+' — '+dist+' ft (position '+x+', '+y+')\n'});const speed=Number(val('moveSpeed'))||0;out+='  Total: '+total+' ft\n  Remaining: '+(speed-total)+' ft'+(total>speed?' — EXCEEDS SPEED':'')+'\n';return out+'\n'}
 function renderMovement(){const host=$('movementSteps');host.innerHTML='';let x=0,y=0,total=0;movementSteps.forEach((s,i)=>{const d=directions[s.direction]||[0,0],dist=Math.max(0,Number(s.distance)||0),sq=Math.round(dist/5);x+=d[0]*sq;y+=d[1]*sq;total+=dist;const row=document.createElement('div');row.className='move-step';const num=document.createElement('strong');num.textContent=(i+1)+'.';const dir=document.createElement('select');Object.keys(directions).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;dir.append(o)});dir.value=s.direction;const distance=document.createElement('input');distance.type='number';distance.min='5';distance.step='5';distance.value=s.distance;const remove=document.createElement('button');remove.className='btn red small';remove.type='button';remove.textContent='×';row.append(num,dir,distance,remove);host.append(row);dir.onchange=()=>{movementSteps[i].direction=dir.value;renderMovement();update()};distance.onchange=()=>{movementSteps[i].distance=Math.max(5,Number(distance.value)||5);renderMovement();update()};remove.onclick=()=>{movementSteps.splice(i,1);renderMovement();update()}});$('movementSummary').textContent=total+' ft moved · '+(Number(val('moveSpeed'))-total)+' ft remaining';$('movementPosition').textContent='End: ('+x+', '+y+')'}
 function addMovementStep(){movementSteps.push({direction:val('moveDirection')||'Up',distance:Math.max(5,Number(val('moveDistance'))||5)});renderMovement();update()}
@@ -514,12 +529,12 @@ function build(){
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   }
   if($('mazzyUseBonus').checked){
-   s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Type: '+(val('mazzyBonusChoice')||'Not selected')+nl;
+   s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Category: '+(val('mazzyBonusChoice')||'Not selected')+nl;
    const lines=readPanel('mazzyBonusDetail');
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   }
   if($('mazzyUseReaction').checked){
-   s+='REACTION'+nl+'--------------------------------'+nl+'Type: '+(val('mazzyReactionChoice')||'Not selected')+nl;
+   s+='REACTION'+nl+'--------------------------------'+nl+'Category: '+(val('mazzyReactionChoice')||'Not selected')+nl;
    const lines=readPanel('mazzyReactionDetail');
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   }
