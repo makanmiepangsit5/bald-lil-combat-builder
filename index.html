@@ -58,7 +58,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 
 </div>
 <div id="mazzyCombatSections" class="hide">
-<div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="mazzyUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="mazzyActionChoice"><option>Attacks</option><option>Channel Divinity</option><option>Magic</option><option>Other</option></select><div id="mazzyActionDetail"></div></div>
+<div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="mazzyUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="mazzyActionChoice"><option>Attacks</option><option>Dash</option><option>Disengage</option><option>Dodge</option><option>Help</option><option>Hide</option><option>Influence</option><option>Ready</option><option>Search</option><option>Study</option><option>Utilize</option><option>Don or Doff a Shield</option><option>Channel Divinity</option><option>Magic</option><option>Other</option></select><div id="mazzyActionDetail"></div></div>
 <div class="section"><div class="row"><h3>Bonus Action</h3><label class="check"><input id="mazzyUseBonus" type="checkbox"> Include</label></div><label>Bonus Action Category</label><select id="mazzyBonusChoice"><option value="">Select Category</option><option>Lay on Hands</option><option>Magic</option><option>Other</option></select><div id="mazzyBonusDetail"></div></div>
 <div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="mazzyUseReaction" type="checkbox"> Include</label></div><label>Reaction Category</label><select id="mazzyReactionChoice"><option>Opportunity Attack</option></select><div id="mazzyReactionDetail"></div></div>
 </div>
@@ -113,6 +113,7 @@ const mazzyProfiles={
 const mazzyActionOptions=['Unarmed Strike','Giant Slayer Greatsword','Javelin (30/120)','Longsword'];
 
 function mazzyField(label,cls,placeholder=''){return '<div><label>'+label+'</label><input class="'+cls+'" placeholder="'+placeholder+'"></div>'}
+function mazzyDCField(label,cls='mazzySaveDC'){return '<div><label>'+label+'</label><input class="'+cls+'" type="number" min="1" value="17"></div>'}
 function mazzyDamage(label,cls,types,initial=''){return '<div><label>'+label+'</label><select class="'+cls+'">'+types.map(t=>'<option'+(t===initial?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'}
 function mazzyAttackCard(title,profile,index,hitLabel='Hit'){
  const target='<div><label>Target</label><input class="attackTarget" placeholder="Target for '+hitLabel+' '+(index+1)+'"></div>';
@@ -136,14 +137,34 @@ function renderMazzyAttackSlots(host,reaction=false){
 function renderMazzyAction(){
  const host=$('mazzyActionDetail'),cat=val('mazzyActionChoice');host.innerHTML='';
  if(cat==='Attacks'){renderMazzyAttackSlots(host,false);return}
+ if(cat==='Dash'){
+  host.innerHTML='<p class="mechanicNote">Dash: gain extra movement equal to your Speed for this turn. Mazzy’s default Speed is 30 ft, so this builder starts with 30 ft of additional movement.</p>';
+  mountDashBuilder(host,'mazzyActionDashMovement',30,'Dash');return;
+ }
+ const actionNotes={
+  'Disengage':'Your movement doesn’t provoke Opportunity Attacks for the rest of this turn.',
+  'Dodge':'Until the start of your next turn, attack rolls against you have Disadvantage if you can see the attacker, and you make Dexterity saving throws with Advantage. You lose these benefits if you have the Incapacitated condition or your Speed is 0.',
+  'Help':'Help another creature’s ability check or attack roll, or administer first aid.',
+  'Hide':'Make a Dexterity (Stealth) check to hide.',
+  'Influence':'Make a Charisma (Deception, Intimidation, Performance, or Persuasion) or Wisdom (Animal Handling) check to influence a creature.',
+  'Ready':'Choose a perceivable trigger and an action or movement to take in response using your Reaction.',
+  'Search':'Make a Wisdom (Insight, Medicine, Perception, or Survival) check.',
+  'Study':'Make an Intelligence (Arcana, History, Investigation, Nature, or Religion) check.',
+  'Utilize':'Use a nonmagical object that requires an action.',
+  'Don or Doff a Shield':'Don or doff a Shield.',
+  'Other':'Describe another Action permitted by the DM.'
+ };
+ if(actionNotes[cat]){
+  host.innerHTML='<p class="mechanicNote">Action — '+actionNotes[cat]+'</p><label>Details / target / trigger (if applicable)</label><textarea class="detailText" placeholder="Optional details..."></textarea>';wireAttack(host);return;
+ }
  if(cat==='Channel Divinity'){
-  host.innerHTML='<label>Channel Divinity</label><select id="mazzyDivinityChoice"><option>Abjure Foes</option></select><div class="entry"><p class="mechanicNote">Choose up to 4 visible creatures within 60 ft. Each target makes a Wisdom saving throw. On a failure, it is Frightened for 1 minute or until it takes any damage. While Frightened this way, it can take only one of the following on its turn: move, action, or Bonus Action.</p>'+mazzyField('Targets (maximum 4)','mazzyTargets','Creature names')+mazzyField('Wisdom Save DC','mazzySaveDC','DC')+'</div>';wireAttack(host);return;
+  host.innerHTML='<label>Channel Divinity</label><select id="mazzyDivinityChoice"><option>Abjure Foes</option></select><div class="entry"><p class="mechanicNote">Choose up to 4 visible creatures within 60 ft. Each target makes a Wisdom saving throw. On a failure, it is Frightened for 1 minute or until it takes any damage. While Frightened this way, it can take only one of the following on its turn: move, action, or Bonus Action.</p>'+mazzyField('Targets (maximum 4)','mazzyTargets','Creature names')+mazzyDCField('Wisdom Save DC')+'</div>';wireAttack(host);return;
  }
  if(cat==='Magic'){
   host.innerHTML='<label>Spell</label><select id="mazzyActionSpell"><option>Sacred Flame</option><option>Command</option><option>Cure Wounds</option><option>Find Steed</option><option>Warding Bond</option></select><div id="mazzyActionSpellDetail"></div>';
   const sel=$('mazzyActionSpell'),d=$('mazzyActionSpellDetail'),draw=()=>{let x='';
-   if(sel.value==='Sacred Flame')x='<p class="mechanicNote">Target makes a Dexterity saving throw, DC 17, or takes Radiant damage.</p>'+mazzyField('Target','mazzyTarget')+mazzyField('Radiant Damage','mazzyDamage','Damage');
-   if(sel.value==='Command')x='<p class="mechanicNote">Target makes a Wisdom saving throw, DC 17.</p>'+mazzyField('Target','mazzyTarget')+'<label>Command</label><select id="mazzyCommandChoice"><option>Approach</option><option>Drop</option><option>Flee</option><option>Grovel</option><option>Halt</option></select><div id="mazzyCommandEffect"></div>';
+   if(sel.value==='Sacred Flame')x='<p class="mechanicNote">Target makes a Dexterity saving throw against DC 17 or takes Radiant damage.</p>'+mazzyField('Target','mazzyTarget')+mazzyField('Radiant Damage','mazzyDamage','Damage');
+   if(sel.value==='Command')x='<p class="mechanicNote">Target makes a Wisdom saving throw against DC 17.</p>'+mazzyField('Target','mazzyTarget')+'<label>Command</label><select id="mazzyCommandChoice"><option>Approach</option><option>Drop</option><option>Flee</option><option>Grovel</option><option>Halt</option></select><div id="mazzyCommandEffect"></div>';
    if(sel.value==='Cure Wounds')x=mazzyField('Target','mazzyTarget')+mazzyField('Healing HP','mazzyHeal','HP');
    if(sel.value==='Find Steed')x='<p class="mechanicNote">Summon a steed using Find Steed.</p>'+mazzyField('Steed / appearance notes','mazzyTarget');
    if(sel.value==='Warding Bond')x='<p class="mechanicNote">Target gains resistance to all damage and +1 AC and saving throws.</p>'+mazzyField('Target','mazzyTarget');
@@ -163,7 +184,7 @@ function renderMazzyAction(){
    wireAttack(d)
   };sel.onchange=()=>{draw();update()};draw();return;
  }
- host.innerHTML='<label>Action details</label><textarea class="detailText" placeholder="Dash, Disengage, Dodge, Help, Hide, Ready, Search, Use an Object, or other action..."></textarea>';wireAttack(host)
+ host.innerHTML='<label>Action details</label><textarea class="detailText" placeholder="Describe the Action..."></textarea>';wireAttack(host)
 }
 function renderMazzyBonus(category){
  const host=$('mazzyBonusDetail');host.innerHTML='';if(!category)return;
@@ -182,7 +203,7 @@ function renderMazzyBonus(category){
   else if(option==='Divine Favor')x='<p class="mechanicNote">Self: weapon attacks deal an extra 1d4 Radiant damage on a hit.</p>';
   else if(option==='Divine Smite')x=mazzyField('Target','mazzyTarget')+mazzyField('Extra Radiant Damage','mazzyDamage','Damage from attack');
   else if(option==='Healing Word')x=mazzyField('Target','mazzyTarget')+mazzyField('Healing HP','mazzyHeal','HP');
-  else if(option==='Searing Smite')x=mazzyField('Target','mazzyTarget')+mazzyField('Initial Extra Fire Damage','mazzyDamage','Damage')+'<p class="mechanicNote">At the start of each of the target’s turns until the spell ends, it takes the entered Fire damage and makes a Constitution saving throw. On a failure, the effect continues; on a success, it ends.</p>'+mazzyField('Constitution Save DC','mazzySaveDC','DC');
+  else if(option==='Searing Smite')x=mazzyField('Target','mazzyTarget')+mazzyField('Initial Extra Fire Damage','mazzyDamage','Damage')+'<p class="mechanicNote">At the start of each of the target’s turns until the spell ends, it takes the entered Fire damage and makes a Constitution saving throw. On a failure, the effect continues; on a success, it ends.</p>'+mazzyDCField('Constitution Save DC');
   else if(option==='Shield of Faith')x=mazzyField('Target','mazzyTarget')+'<p class="mechanicNote">Target gains +2 AC for 10 minutes.</p>';
   else if(option==='Lesser Restoration')x=mazzyField('Target','mazzyTarget')+'<label>Condition to end</label><select class="mazzyCondition"><option>Blinded</option><option>Deafened</option><option>Paralyzed</option><option>Poisoned</option></select>';
   else if(option==='Magic Weapon')x='<p class="mechanicNote">Self: one nonmagical weapon becomes magical and gains +1 to attack and damage rolls.</p>'+mazzyField('Weapon','mazzyTarget');
