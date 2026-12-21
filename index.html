@@ -63,9 +63,9 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 <div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="mazzyUseReaction" type="checkbox"> Include</label></div><label>Reaction Category</label><select id="mazzyReactionChoice"><option>Opportunity Attack</option></select><div id="mazzyReactionDetail"></div></div>
 </div>
 <div id="jerbollahCombatSections" class="hide">
-<div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="jerbollahUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="jerbollahActionCategory"><option>Attacks</option><option>Channel Divinity</option><option>Spells</option></select><div id="jerbollahActionDetail"></div></div>
-<div class="section"><div class="row"><h3>Bonus Action</h3><label class="check"><input id="jerbollahUseBonus" type="checkbox"> Include</label></div><label>Bonus Action Category</label><select id="jerbollahBonusCategory"><option>Attacks</option><option>Spells</option></select><div id="jerbollahBonusDetail"></div></div>
-<div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="jerbollahUseReaction" type="checkbox"> Include</label></div><label>Reaction</label><select id="jerbollahReactionChoice"><option>Opportunity Attack — Unarmed Strike</option><option>Opportunity Attack — Greataxe</option><option>Opportunity Attack — Mace</option></select><div id="jerbollahReactionDetail"></div></div>
+<div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="jerbollahUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="jerbollahActionCategory"><option>Attacks</option><option>Channel Divinity</option><option>Magic</option><option>Dash</option><option>Disengage</option><option>Dodge</option><option>Help</option><option>Hide</option><option>Influence</option><option>Ready</option><option>Search</option><option>Study</option><option>Utilize</option><option>Other</option></select><div id="jerbollahActionDetail"></div></div>
+<div class="section"><div class="row"><h3>Bonus Action</h3><label class="check"><input id="jerbollahUseBonus" type="checkbox"> Include</label></div><label>Bonus Action Category</label><select id="jerbollahBonusCategory"><option>Attacks</option><option>Magic</option></select><div id="jerbollahBonusDetail"></div></div>
+<div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="jerbollahUseReaction" type="checkbox"> Include</label></div><label>Reaction Category</label><select id="jerbollahReactionChoice"><option>Opportunity Attack</option></select><div id="jerbollahReactionDetail"></div></div>
 </div>
 <div id="iarnoCombatSections" class="hide">
 <div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="iarnoUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="iarnoActionCategory"><option>Attacks</option><option>Spells</option></select><div id="iarnoActionDetail"></div></div>
@@ -231,6 +231,25 @@ function renderJerbollahAction(){
   host.innerHTML='<label>Attack</label><select id="jerbollahAttackChoice"><option>Unarmed Strike</option><option>Greataxe</option><option>Mace</option></select><div id="jerbollahAttackCard"></div>';
   const sel=$('jerbollahAttackChoice'),draw=()=>{jerbollahCard($('jerbollahAttackCard'),sel.value,jerbollahAttackProfiles[sel.value]);update()};sel.onchange=draw;draw();return;
  }
+ if(cat==='Dash'){
+  host.innerHTML='<p class="mechanicNote">Dash: gain extra movement equal to Jerbollah’s Speed for this turn. Jerbollah’s default Speed is 30 ft; the Movement Builder starts with 30 ft of additional movement.</p>';
+  mountDashBuilder(host,'jerbollahActionDashMovement',30,'Dash');return;
+ }
+ const actionNotes={
+  'Disengage':'Your movement doesn’t provoke Opportunity Attacks for the rest of this turn.',
+  'Dodge':'Until the start of your next turn, attack rolls against you have Disadvantage, and you make Dexterity saving throws with Advantage. You lose this benefit if you have the Incapacitated condition or your Speed is 0.',
+  'Help':'Help another creature’s ability check or attack roll, or administer first aid.',
+  'Hide':'Make a Dexterity (Stealth) check to hide.',
+  'Influence':'Make a Charisma (Deception, Intimidation, Performance, or Persuasion) or Wisdom (Animal Handling) check to alter a creature’s attitude.',
+  'Ready':'Prepare to take an action in response to a trigger you define.',
+  'Search':'Make a Wisdom (Insight, Medicine, Perception, or Survival) check.',
+  'Study':'Make an Intelligence (Arcana, History, Investigation, Nature, or Religion) check.',
+  'Utilize':'Use a nonmagical object.',
+  'Other':'Describe another Action or feature permitted by the DM.'
+ };
+ if(actionNotes[cat]){
+  host.innerHTML='<p class="mechanicNote">Action — '+actionNotes[cat]+'</p><label>Details / target / trigger (if applicable)</label><textarea class="detailText" placeholder="Optional details..."></textarea>';wireAttack(host);return;
+ }
  if(cat==='Channel Divinity'){
   host.innerHTML='<label>Channel Divinity Feature</label><select id="jerbollahDivinityChoice"><option>Divine Spark</option><option>Preserve Life</option><option>Turn Undead — Sear Undead</option></select><div id="jerbollahDivinityDetail"></div>';
   const sel=$('jerbollahDivinityChoice'),d=$('jerbollahDivinityDetail'),field=(l,k,p='')=>'<label>'+l+'</label><input class="'+k+'" placeholder="'+p+'">';
@@ -241,38 +260,47 @@ function renderJerbollahAction(){
    d.innerHTML=x;wireAttack(d)
   };sel.onchange=()=>{draw();update()};draw();return;
  }
- host.innerHTML='<label>Spell</label><select id="jerbollahActionSpell"><option>Guiding Bolt</option><option>Sacred Flame</option><option>Cure Wounds</option><option>Bless</option><option>Hold Person</option><option>Spirit Guardians</option><option>Guardian of Faith</option><option>Mass Cure Wounds</option><option>Sun Beam</option></select><div id="jerbollahSpellDetail"></div>';
- const sel=$('jerbollahActionSpell'),d=$('jerbollahSpellDetail'),field=(l,k,p='')=>'<label>'+l+'</label><input class="'+k+'" placeholder="'+p+'">';
- const draw=()=>{let x='';
- if(sel.value==='Guiding Bolt')x=attackCard('Guiding Bolt',jerbollahAttackProfiles['Guiding Bolt'],0);
- if(sel.value==='Sacred Flame')x='<p>DEX save DC 17.</p>'+field('Target','jerbTarget')+field('Radiant Damage','jerbDamage','Damage');
- if(sel.value==='Cure Wounds')x=field('Target','jerbTarget')+field('Healing HP','jerbHeal','HP');
- if(sel.value==='Bless')x=field('Targets','jerbTarget','Creature names')+'<p>Target gains +1d4 to attack rolls or saving throws.</p>';
- if(sel.value==='Hold Person')x=field('Target (Humanoid)','jerbTarget')+'<p>WIS save DC 17 or Paralyzed for 1 minute.</p>';
- if(sel.value==='Spirit Guardians')x='<p>15-ft radius centered on Jerbollah. WIS save DC 17 or take Radiant damage and have Speed halved.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
- if(sel.value==='Guardian of Faith')x='<p>Summon a Large spectral guardian within 30 ft. An enemy entering a space within 10 ft of it for the first time on a turn, or starting its turn there, makes a DEX save DC 17. Failed save: 20 Radiant damage; success: half damage. Guardian vanishes after dealing 60 total damage.</p>'+field('Guardian location / targets','jerbTarget','Notes');
- if(sel.value==='Mass Cure Wounds')x=field('Targets (max 6, within 30-ft radius)','jerbTarget','Creature names')+field('Healing HP per target','jerbHeal','HP');
- if(sel.value==='Sun Beam')x='<p>CON save DC 17 or take Radiant damage and become Blinded for 1 minute.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
- d.innerHTML=x;wireAttack(d)
- };sel.onchange=()=>{draw();update()};draw()
+ if(cat==='Magic'){
+  host.innerHTML='<label>Magic</label><select id="jerbollahActionMagic"><option>Guiding Bolt</option><option>Sacred Flame</option><option>Cure Wounds</option><option>Bless</option><option>Hold Person</option><option>Spirit Guardians</option><option>Guardian of Faith</option><option>Mass Cure Wounds</option><option>Sun Beam</option></select><div id="jerbollahMagicDetail"></div>';
+  const sel=$('jerbollahActionMagic'),d=$('jerbollahMagicDetail'),field=(l,k,p='')=>'<label>'+l+'</label><input class="'+k+'" placeholder="'+p+'">';
+  const draw=()=>{let x='';
+   if(sel.value==='Guiding Bolt')x=attackCard('Guiding Bolt',jerbollahAttackProfiles['Guiding Bolt'],0);
+   if(sel.value==='Sacred Flame')x='<p>DEX save DC 17.</p>'+field('Target','jerbTarget')+field('Radiant Damage','jerbDamage','Damage');
+   if(sel.value==='Cure Wounds')x=field('Target','jerbTarget')+field('Healing HP','jerbHeal','HP');
+   if(sel.value==='Bless')x=field('Targets','jerbTarget','Creature names')+'<p>Target gains +1d4 to attack rolls or saving throws.</p>';
+   if(sel.value==='Hold Person')x=field('Target (Humanoid)','jerbTarget')+'<p>WIS save DC 17 or Paralyzed for 1 minute.</p>';
+   if(sel.value==='Spirit Guardians')x='<p>15-ft radius centered on Jerbollah. Whenever the Emanation enters a creature’s space and whenever a creature enters the Emanation or ends its turn there, the creature must make WIS save DC 17 or take Radiant damage and have Speed halved.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
+   if(sel.value==='Guardian of Faith')x='<p>Summon a Large spectral guardian within 30 ft. An enemy entering a space within 10 ft of it for the first time on a turn, or starting its turn there, makes a DEX save DC 17. Failed save: 20 Radiant damage; success: half damage. Guardian vanishes after dealing 60 total damage.</p>'+field('Guardian location / targets','jerbTarget','Notes');
+   if(sel.value==='Mass Cure Wounds')x=field('Targets (max 6, within 30-ft radius)','jerbTarget','Creature names')+field('Healing HP per target','jerbHeal','HP');
+   if(sel.value==='Sun Beam')x='<p>CON save DC 17 or take Radiant damage and become Blinded for 1 minute.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
+   d.innerHTML=x;wireAttack(d)
+  };sel.onchange=()=>{draw();update()};draw();return;
+ }
+ host.innerHTML='<label>Action details</label><textarea class="detailText" placeholder="Describe the Action..."></textarea>';wireAttack(host)
 }
 function renderJerbollahBonus(){
  const host=$('jerbollahBonusDetail'),cat=val('jerbollahBonusCategory');host.innerHTML='';
  if(cat==='Attacks'){host.innerHTML='<label>Bonus Attack</label><select id="jerbollahBonusAttack"><option>Dagger</option></select><div id="jerbollahBonusAttackCard"></div>';const sel=$('jerbollahBonusAttack');jerbollahCard($('jerbollahBonusAttackCard'),sel.value,jerbollahAttackProfiles[sel.value]);return}
- host.innerHTML='<label>Bonus Spell</label><select id="jerbollahBonusSpell"><option>Healing Word</option><option>Shield of Faith</option><option>Lesser Restoration</option><option>Mass Healing Word</option><option>Spiritual Weapon</option></select><div id="jerbollahBonusSpellDetail"></div>';
- const sel=$('jerbollahBonusSpell'),d=$('jerbollahBonusSpellDetail'),field=(l,k,p='')=>'<label>'+l+'</label><input class="'+k+'" placeholder="'+p+'">';
+ host.innerHTML='<label>Magic</label><select id="jerbollahBonusMagic"><option>Healing Word</option><option>Shield of Faith</option><option>Lesser Restoration</option><option>Mass Healing Word</option><option>Spiritual Weapon</option></select><div id="jerbollahBonusMagicDetail"></div>';
+ const sel=$('jerbollahBonusMagic'),d=$('jerbollahBonusMagicDetail'),field=(l,k,p='')=>'<label>'+l+'</label><input class="'+k+'" placeholder="'+p+'">';
  const draw=()=>{let x='';
- if(sel.value==='Healing Word')x=field('Target','jerbTarget')+field('Healing HP','jerbHeal','HP');
- if(sel.value==='Shield of Faith')x=field('Target','jerbTarget')+'<p>Target gains +2 AC.</p>';
- if(sel.value==='Lesser Restoration')x=field('Target','jerbTarget')+'<p>End one condition: Blinded, Deafened, Paralyzed, or Poisoned.</p><label>Condition ended</label><select class="jerbCondition"><option>Blinded</option><option>Deafened</option><option>Paralyzed</option><option>Poisoned</option></select>';
- if(sel.value==='Mass Healing Word')x=field('Targets (max 6, within 60-ft radius)','jerbTarget','Creature names')+field('Healing HP per target','jerbHeal','HP');
- if(sel.value==='Spiritual Weapon')x=attackCard('Spiritual Weapon',jerbollahAttackProfiles['Spiritual Weapon'],0);
- d.innerHTML=x;wireAttack(d)
+  if(sel.value==='Healing Word')x=field('Target','jerbTarget')+field('Healing HP','jerbHeal','HP');
+  if(sel.value==='Shield of Faith')x=field('Target','jerbTarget')+'<p>Target gains +2 AC.</p>';
+  if(sel.value==='Lesser Restoration')x=field('Target','jerbTarget')+'<p>End one condition: Blinded, Deafened, Paralyzed, or Poisoned.</p><label>Condition ended</label><select class="jerbCondition"><option>Blinded</option><option>Deafened</option><option>Paralyzed</option><option>Poisoned</option></select>';
+  if(sel.value==='Mass Healing Word')x=field('Targets (max 6, within 60-ft radius)','jerbTarget','Creature names')+field('Healing HP per target','jerbHeal','HP');
+  if(sel.value==='Spiritual Weapon')x=attackCard('Spiritual Weapon',jerbollahAttackProfiles['Spiritual Weapon'],0);
+  d.innerHTML=x;wireAttack(d)
  };sel.onchange=()=>{draw();update()};draw()
 }
 function renderJerbollahReaction(){
- const choice=val('jerbollahReactionChoice'),host=$('jerbollahReactionDetail');
- host.innerHTML=attackCard(choice.replace('Opportunity Attack — ',''),jerbollahAttackProfiles[choice.replace('Opportunity Attack — ','')],0);wireAttack(host)
+ const host=$('jerbollahReactionDetail');host.innerHTML='';
+ if(val('jerbollahReactionChoice')!=='Opportunity Attack')return;
+ host.innerHTML='<label>Opportunity Attack</label><select id="jerbollahOpportunityAttackWeapon"><option>Unarmed Strike</option><option>Greataxe</option><option>Mace</option></select><div id="jerbollahOpportunityAttackCard"></div>';
+ const sel=$('jerbollahOpportunityAttackWeapon'),draw=()=>{
+  const profile=jerbollahAttackProfiles[sel.value];
+  $('jerbollahOpportunityAttackCard').innerHTML=attackCard(sel.value,{...profile,targetField:true},0);
+  wireAttack($('jerbollahOpportunityAttackCard'));update()
+ };sel.onchange=draw;draw()
 }
 const iarnoProfiles={
  'Unarmed Strike':{mod:'+4',damage:['Bludgeoning'],fixed:[0],effect:['None']},
@@ -538,7 +566,7 @@ function build(){
  }else if(isJerbollah){
   if($('jerbollahUseAction').checked){s+='ACTION'+nl+'--------------------------------'+nl+'Category: '+val('jerbollahActionCategory')+nl;const lines=readPanel('jerbollahActionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
   if($('jerbollahUseBonus').checked){s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Category: '+val('jerbollahBonusCategory')+nl;const lines=readPanel('jerbollahBonusDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
-  if($('jerbollahUseReaction').checked){s+='REACTION'+nl+'--------------------------------'+nl+'Type: '+val('jerbollahReactionChoice')+nl;const lines=readPanel('jerbollahReactionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
+  if($('jerbollahUseReaction').checked){s+='REACTION'+nl+'--------------------------------'+nl+'Category: '+val('jerbollahReactionChoice')+nl;const lines=readPanel('jerbollahReactionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
  }else if(preset==='Bald Lil'){
   if($('useAction').checked){s+='ACTION'+nl+'--------------------------------'+nl+'Category: '+val('actionChoice')+nl;const lines=readPanel('actionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
   if($('useBonus').checked){s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Category: '+val('bonusChoice')+nl;const lines=readPanel('bonusDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
