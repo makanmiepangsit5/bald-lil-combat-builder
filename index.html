@@ -44,6 +44,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 <label>Reaction Category</label><select id="lumerReactionCategory"><option>Opportunity Attack</option><option>Rogue Feature</option><option>Other</option></select><div id="lumerReactionDetail" style="margin-top:10px"></div></div>
 </div>
 <div id="baldCombatSections">
+<div class="entry"><h3>Execution Order</h3><p class="muted">Atur urutan deklarasi Action, Bonus Action, dan Reaction. Generated Prompt Bald Lil mengikuti nomor terkecil ke terbesar; posisi panel tidak berubah.</p><div class="grid3"><div><label>Action — Order</label><input id="baldActionOrder" type="number" min="1" max="99" step="1" value="1"></div><div><label>Bonus Action — Order</label><input id="baldBonusOrder" type="number" min="1" max="99" step="1" value="2"></div><div><label>Reaction — Order</label><input id="baldReactionOrder" type="number" min="1" max="99" step="1" value="3"></div></div></div>
 <div class="section">
 <div class="row"><h3>Action</h3><label class="check"><input id="useAction" type="checkbox" checked> Include</label></div>
 <div id="actionBlock"><label>Action Category</label><select id="actionChoice"><option value="Attacks">Attacks</option><option value="Dash">Dash</option><option value="Disengage">Disengage</option><option value="Dodge">Dodge</option><option value="Help">Help</option><option value="Hide">Hide</option><option value="Influence">Influence</option><option value="Magic">Magic</option><option value="Ready">Ready</option><option value="Search">Search</option><option value="Study">Study</option><option value="Utilize">Utilize</option><option value="Other">Other</option></select><div id="actionDetail" style="margin-top:10px"></div></div>
@@ -82,7 +83,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 <footer class="muted foot">Draft tersimpan otomatis di browser perangkat ini. Tidak ada data yang dikirim ke server.</footer>
 <script>
 const $=id=>document.getElementById(id);let movementSteps=[];const directions={Up:[0,-1],'Up-Right':[1,-1],Right:[1,0],'Down-Right':[1,1],Down:[0,1],'Down-Left':[-1,1],Left:[-1,0],'Up-Left':[-1,-1]};
-const fields=['combatantPreset','otherName','target','narration','moveSpeed','climbSpeed','flySpeed','swimSpeed','mountSpeed','useAction','actionChoice','useBonus','bonusChoice','fleetStep','fleetNotes','useReaction','reactionChoice','useSpecial','lumerSpecialChoice','lumerSpecialDetail','mazzyUseAction','mazzyActionChoice','mazzyUseBonus','mazzyBonusChoice','mazzyUseReaction','mazzyReactionChoice','jerbollahUseAction','jerbollahActionCategory','jerbollahUseBonus','jerbollahBonusCategory','jerbollahUseReaction','jerbollahReactionChoice','iarnoUseAction','iarnoActionCategory','iarnoUseBonus','iarnoBonusCategory','iarnoUseReaction','iarnoReactionCategory','lumerUseAction','lumerActionCategory','lumerActionOrder','lumerBonusOrder','lumerReactionOrder','lumerUseNick','lumerNickChoice','lumerUseBonus','lumerBonusCategory','lumerUseReaction','lumerReactionCategory','notes'];
+const fields=['combatantPreset','otherName','target','narration','moveSpeed','climbSpeed','flySpeed','swimSpeed','mountSpeed','useAction','actionChoice','baldActionOrder','useBonus','bonusChoice','baldBonusOrder','baldReactionOrder','fleetStep','fleetNotes','useReaction','reactionChoice','useSpecial','lumerSpecialChoice','lumerSpecialDetail','mazzyUseAction','mazzyActionChoice','mazzyUseBonus','mazzyBonusChoice','mazzyUseReaction','mazzyReactionChoice','jerbollahUseAction','jerbollahActionCategory','jerbollahUseBonus','jerbollahBonusCategory','jerbollahUseReaction','jerbollahReactionChoice','iarnoUseAction','iarnoActionCategory','iarnoUseBonus','iarnoBonusCategory','iarnoUseReaction','iarnoReactionCategory','lumerUseAction','lumerActionCategory','lumerActionOrder','lumerBonusOrder','lumerReactionOrder','lumerUseNick','lumerNickChoice','lumerUseBonus','lumerBonusCategory','lumerUseReaction','lumerReactionCategory','notes'];
 const val=id=>String($(id)?.value||'').trim();
 const profiles={
 'Flame Tongue Quarterstaff':{targetField:true,hits:2,mod:'+10',damage:['Bludgeoning','Fire'],effect:['Stunning Strike — CON save DC 17','None']},
@@ -619,9 +620,16 @@ function build(){
   if($('jerbollahUseBonus').checked){s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Category: '+val('jerbollahBonusCategory')+nl;const lines=readPanel('jerbollahBonusDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
   if($('jerbollahUseReaction').checked){s+='REACTION'+nl+'--------------------------------'+nl+'Category: '+val('jerbollahReactionChoice')+nl;const lines=readPanel('jerbollahReactionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
  }else if(preset==='Bald Lil'){
-  if($('useAction').checked){s+='ACTION'+nl+'--------------------------------'+nl+'Category: '+val('actionChoice')+nl;const lines=readPanel('actionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
-  if($('useBonus').checked){s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Category: '+val('bonusChoice')+nl;const lines=readPanel('bonusDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
-  if($('useReaction').checked){s+='REACTION'+nl+'--------------------------------'+nl+'Category: '+val('reactionChoice')+nl;const lines=readPanel('reactionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
+  const baldSteps=[
+   {name:'ACTION',order:Math.max(1,Math.floor(Number(val('baldActionOrder'))||1)),enabled:$('useAction').checked,category:val('actionChoice'),panel:'actionDetail',key:0},
+   {name:'BONUS ACTION',order:Math.max(1,Math.floor(Number(val('baldBonusOrder'))||2)),enabled:$('useBonus').checked,category:val('bonusChoice'),panel:'bonusDetail',key:1},
+   {name:'REACTION',order:Math.max(1,Math.floor(Number(val('baldReactionOrder'))||3)),enabled:$('useReaction').checked,category:val('reactionChoice'),panel:'reactionDetail',key:2}
+  ];
+  baldSteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
+   s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
+   const lines=readPanel(step.panel);
+   s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
+  });
  }else if(isMazzy){
   if($('mazzyUseAction').checked){
    s+='ACTION'+nl+'--------------------------------'+nl+'Category: '+val('mazzyActionChoice')+nl;
