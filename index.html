@@ -72,6 +72,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 <div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="jerbollahUseReaction" type="checkbox"> Include</label></div><label>Reaction Category</label><select id="jerbollahReactionChoice"><option>Opportunity Attack</option><option>Other</option></select><div id="jerbollahReactionDetail"></div></div>
 </div>
 <div id="iarnoCombatSections" class="hide">
+<div class="entry"><h3>Execution Order</h3><p class="muted">Atur urutan deklarasi Action, Bonus Action, dan Reaction. Generated Prompt Iarno mengikuti nomor terkecil ke terbesar; posisi panel tetap.</p><div class="grid3"><div><label>Action — Order</label><input id="iarnoActionOrder" type="number" min="1" max="99" step="1" value="1"></div><div><label>Bonus Action — Order</label><input id="iarnoBonusOrder" type="number" min="1" max="99" step="1" value="2"></div><div><label>Reaction — Order</label><input id="iarnoReactionOrder" type="number" min="1" max="99" step="1" value="3"></div></div></div>
 <div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="iarnoUseAction" type="checkbox" checked> Include</label></div><label>Action Category</label><select id="iarnoActionCategory"><option>Attacks</option><option>Magic</option><option>Dash</option><option>Disengage</option><option>Dodge</option><option>Help</option><option>Hide</option><option>Influence</option><option>Ready</option><option>Search</option><option>Study</option><option>Utilize</option><option>Other</option></select><div id="iarnoActionDetail"></div></div>
 <div class="section"><div class="row"><h3>Bonus Action</h3><label class="check"><input id="iarnoUseBonus" type="checkbox"> Include</label></div><label>Bonus Action Category</label><select id="iarnoBonusCategory"><option>Attacks</option><option>Magic</option><option>Other</option></select><div id="iarnoBonusDetail"></div></div>
 <div class="section"><div class="row"><h3>Reaction</h3><label class="check"><input id="iarnoUseReaction" type="checkbox"> Include</label></div><label>Reaction Category</label><select id="iarnoReactionCategory"><option>Opportunity Attack</option><option>Magic</option><option>Other</option></select><div id="iarnoReactionDetail"></div></div>
@@ -85,7 +86,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 <footer class="muted foot">Draft tersimpan otomatis di browser perangkat ini. Tidak ada data yang dikirim ke server.</footer>
 <script>
 const $=id=>document.getElementById(id);let movementSteps=[];const directions={Up:[0,-1],'Up-Right':[1,-1],Right:[1,0],'Down-Right':[1,1],Down:[0,1],'Down-Left':[-1,1],Left:[-1,0],'Up-Left':[-1,-1]};
-const fields=['combatantPreset','otherName','target','narration','moveSpeed','climbSpeed','flySpeed','swimSpeed','mountSpeed','useAction','actionChoice','baldActionOrder','useBonus','bonusChoice','baldBonusOrder','baldReactionOrder','fleetStep','fleetNotes','useReaction','reactionChoice','useSpecial','lumerSpecialChoice','lumerSpecialDetail','mazzyUseAction','mazzyActionChoice','mazzyActionOrder','mazzyUseBonus','mazzyBonusChoice','mazzyBonusOrder','mazzyUseReaction','mazzyReactionChoice','mazzyReactionOrder','jerbollahUseAction','jerbollahActionCategory','jerbollahActionOrder','jerbollahUseBonus','jerbollahBonusCategory','jerbollahBonusOrder','jerbollahUseReaction','jerbollahReactionChoice','jerbollahReactionOrder','iarnoUseAction','iarnoActionCategory','iarnoUseBonus','iarnoBonusCategory','iarnoUseReaction','iarnoReactionCategory','lumerUseAction','lumerActionCategory','lumerActionOrder','lumerBonusOrder','lumerReactionOrder','lumerUseNick','lumerNickChoice','lumerUseBonus','lumerBonusCategory','lumerUseReaction','lumerReactionCategory','notes'];
+const fields=['combatantPreset','otherName','target','narration','moveSpeed','climbSpeed','flySpeed','swimSpeed','mountSpeed','useAction','actionChoice','baldActionOrder','useBonus','bonusChoice','baldBonusOrder','baldReactionOrder','fleetStep','fleetNotes','useReaction','reactionChoice','useSpecial','lumerSpecialChoice','lumerSpecialDetail','mazzyUseAction','mazzyActionChoice','mazzyActionOrder','mazzyUseBonus','mazzyBonusChoice','mazzyBonusOrder','mazzyUseReaction','mazzyReactionChoice','mazzyReactionOrder','jerbollahUseAction','jerbollahActionCategory','jerbollahActionOrder','jerbollahUseBonus','jerbollahBonusCategory','jerbollahBonusOrder','jerbollahUseReaction','jerbollahReactionChoice','jerbollahReactionOrder','iarnoUseAction','iarnoActionCategory','iarnoActionOrder','iarnoUseBonus','iarnoBonusCategory','iarnoBonusOrder','iarnoUseReaction','iarnoReactionCategory','iarnoReactionOrder','lumerUseAction','lumerActionCategory','lumerActionOrder','lumerBonusOrder','lumerReactionOrder','lumerUseNick','lumerNickChoice','lumerUseBonus','lumerBonusCategory','lumerUseReaction','lumerReactionCategory','notes'];
 const val=id=>String($(id)?.value||'').trim();
 const profiles={
 'Flame Tongue Quarterstaff':{targetField:true,hits:2,mod:'+10',damage:['Bludgeoning','Fire'],effect:['Stunning Strike — CON save DC 17','None']},
@@ -614,9 +615,16 @@ function build(){
    s+=nl;
   });
  }else if(isIarno){
-  if($('iarnoUseAction').checked){s+='ACTION'+nl+'--------------------------------'+nl+'Category: '+val('iarnoActionCategory')+nl;const lines=readPanel('iarnoActionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
-  if($('iarnoUseBonus').checked){s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Category: '+val('iarnoBonusCategory')+nl;const lines=readPanel('iarnoBonusDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
-  if($('iarnoUseReaction').checked){s+='REACTION'+nl+'--------------------------------'+nl+'Category: '+val('iarnoReactionCategory')+nl;const lines=readPanel('iarnoReactionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
+  const iarnoSteps=[
+   {name:'ACTION',order:Math.max(1,Math.floor(Number(val('iarnoActionOrder'))||1)),enabled:$('iarnoUseAction').checked,category:val('iarnoActionCategory'),panel:'iarnoActionDetail',key:0},
+   {name:'BONUS ACTION',order:Math.max(1,Math.floor(Number(val('iarnoBonusOrder'))||2)),enabled:$('iarnoUseBonus').checked,category:val('iarnoBonusCategory'),panel:'iarnoBonusDetail',key:1},
+   {name:'REACTION',order:Math.max(1,Math.floor(Number(val('iarnoReactionOrder'))||3)),enabled:$('iarnoUseReaction').checked,category:val('iarnoReactionCategory'),panel:'iarnoReactionDetail',key:2}
+  ];
+  iarnoSteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
+   s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
+   const lines=readPanel(step.panel);
+   s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
+  });
  }else if(isJerbollah){
   const jerbollahSteps=[
    {name:'ACTION',order:Math.max(1,Math.floor(Number(val('jerbollahActionOrder'))||1)),enabled:$('jerbollahUseAction').checked,category:val('jerbollahActionCategory'),panel:'jerbollahActionDetail',key:0},
