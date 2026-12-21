@@ -33,6 +33,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 </div>
 <div id="baldOnlyNotice" class="entry hide" style="margin-top:12px"><strong>Preset belum tersedia</strong><p class="muted" id="presetNoticeText">Action Economy untuk karakter ini belum dikonfigurasi. Silakan gunakan Bald Lil atau berikan daftar fitur karakter ini untuk membuat preset tersendiri.</p></div>
 <div id="lumerCombatSections" class="hide">
+<div class="entry"><h3>Execution Order</h3><p class="muted">Atur nomor urutan deklarasi. Generated Prompt Lumer akan mengikuti nomor terkecil ke terbesar; panel tetap pada posisi semula.</p><div class="grid3"><div><label>Action — Order</label><input id="lumerActionOrder" type="number" min="1" max="99" step="1" value="1"></div><div><label>Bonus Action — Order</label><input id="lumerBonusOrder" type="number" min="1" max="99" step="1" value="2"></div><div><label>Reaction — Order</label><input id="lumerReactionOrder" type="number" min="1" max="99" step="1" value="3"></div></div></div>
 <div class="section"><div class="row"><h3>Action</h3><label class="check"><input id="lumerUseAction" type="checkbox" checked> Include</label></div>
 <label>Action Category</label><select id="lumerActionCategory"><option>Attack</option><option>Dash</option><option>Disengage</option><option>Dodge</option><option>Help</option><option>Hide</option><option>Influence</option><option>Magic</option><option>Ready</option><option>Search</option><option>Study</option><option>Utilize</option><option>Other</option></select>
 <div id="lumerActionDetail" style="margin-top:10px"></div>
@@ -81,7 +82,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 <footer class="muted foot">Draft tersimpan otomatis di browser perangkat ini. Tidak ada data yang dikirim ke server.</footer>
 <script>
 const $=id=>document.getElementById(id);let movementSteps=[];const directions={Up:[0,-1],'Up-Right':[1,-1],Right:[1,0],'Down-Right':[1,1],Down:[0,1],'Down-Left':[-1,1],Left:[-1,0],'Up-Left':[-1,-1]};
-const fields=['combatantPreset','otherName','target','narration','moveSpeed','climbSpeed','flySpeed','swimSpeed','mountSpeed','useAction','actionChoice','useBonus','bonusChoice','fleetStep','fleetNotes','useReaction','reactionChoice','useSpecial','lumerSpecialChoice','lumerSpecialDetail','mazzyUseAction','mazzyActionChoice','mazzyUseBonus','mazzyBonusChoice','mazzyUseReaction','mazzyReactionChoice','jerbollahUseAction','jerbollahActionCategory','jerbollahUseBonus','jerbollahBonusCategory','jerbollahUseReaction','jerbollahReactionChoice','iarnoUseAction','iarnoActionCategory','iarnoUseBonus','iarnoBonusCategory','iarnoUseReaction','iarnoReactionCategory','lumerUseAction','lumerActionCategory','lumerUseNick','lumerNickChoice','lumerUseBonus','lumerBonusCategory','lumerUseReaction','lumerReactionCategory','notes'];
+const fields=['combatantPreset','otherName','target','narration','moveSpeed','climbSpeed','flySpeed','swimSpeed','mountSpeed','useAction','actionChoice','useBonus','bonusChoice','fleetStep','fleetNotes','useReaction','reactionChoice','useSpecial','lumerSpecialChoice','lumerSpecialDetail','mazzyUseAction','mazzyActionChoice','mazzyUseBonus','mazzyBonusChoice','mazzyUseReaction','mazzyReactionChoice','jerbollahUseAction','jerbollahActionCategory','jerbollahUseBonus','jerbollahBonusCategory','jerbollahUseReaction','jerbollahReactionChoice','iarnoUseAction','iarnoActionCategory','iarnoUseBonus','iarnoBonusCategory','iarnoUseReaction','iarnoReactionCategory','lumerUseAction','lumerActionCategory','lumerActionOrder','lumerBonusOrder','lumerReactionOrder','lumerUseNick','lumerNickChoice','lumerUseBonus','lumerBonusCategory','lumerUseReaction','lumerReactionCategory','notes'];
 const val=id=>String($(id)?.value||'').trim();
 const profiles={
 'Flame Tongue Quarterstaff':{targetField:true,hits:2,mod:'+10',damage:['Bludgeoning','Fire'],effect:['Stunning Strike — CON save DC 17','None']},
@@ -593,9 +594,22 @@ function build(){
  if(movementSteps.length)s+=movementReport();
  if(val('narration'))s+='MOVEMENT NOTES'+nl+val('narration')+nl+nl;
  if(preset==='Lumer'){
-  if($('lumerUseAction').checked){s+='ACTION'+nl+'--------------------------------'+nl+'Category: '+val('lumerActionCategory')+nl;const lines=readPanel('lumerActionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl;if($('lumerUseNick').checked&&!$('lumerNickDetail').classList.contains('hide')){s+='WEAPON MASTERY: NICK'+nl;const nick=readPanel('lumerNickCard');s+=(nick.length?nick.join(nl):'  No additional details entered')+nl} s+=nl}
-  if($('lumerUseBonus').checked){s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Category: '+val('lumerBonusCategory')+nl;const lines=readPanel('lumerBonusDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
-  if($('lumerUseReaction').checked){s+='REACTION'+nl+'--------------------------------'+nl+'Category: '+val('lumerReactionCategory')+nl;const lines=readPanel('lumerReactionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
+  const lumerSteps=[
+   {name:'ACTION',order:Number(val('lumerActionOrder'))||1,enabled:$('lumerUseAction').checked,category:val('lumerActionCategory'),panel:'lumerActionDetail',key:0},
+   {name:'BONUS ACTION',order:Number(val('lumerBonusOrder'))||2,enabled:$('lumerUseBonus').checked,category:val('lumerBonusCategory'),panel:'lumerBonusDetail',key:1},
+   {name:'REACTION',order:Number(val('lumerReactionOrder'))||3,enabled:$('lumerUseReaction').checked,category:val('lumerReactionCategory'),panel:'lumerReactionDetail',key:2}
+  ];
+  lumerSteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
+   s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
+   const lines=readPanel(step.panel);
+   s+=(lines.length?lines.join(nl):'  No additional details entered')+nl;
+   if(step.name==='ACTION'&&$('lumerUseNick').checked&&!$('lumerNickDetail').classList.contains('hide')){
+    s+='WEAPON MASTERY: NICK'+nl;
+    const nick=readPanel('lumerNickCard');
+    s+=(nick.length?nick.join(nl):'  No additional details entered')+nl;
+   }
+   s+=nl;
+  });
  }else if(isIarno){
   if($('iarnoUseAction').checked){s+='ACTION'+nl+'--------------------------------'+nl+'Category: '+val('iarnoActionCategory')+nl;const lines=readPanel('iarnoActionDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
   if($('iarnoUseBonus').checked){s+='BONUS ACTION'+nl+'--------------------------------'+nl+'Category: '+val('iarnoBonusCategory')+nl;const lines=readPanel('iarnoBonusDetail');s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl}
