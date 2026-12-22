@@ -138,7 +138,7 @@ function mazzyAttackCard(title,profile,index,hitLabel='Hit'){
 }
 function renderMazzyAttackSlots(host,reaction=false){
  const count=reaction?1:2,selectPrefix=reaction?'mazzyReactionWeapon':'mazzyActionWeapon',cardPrefix=reaction?'mazzyReactionCard':'mazzyActionCard';
- host.innerHTML=Array.from({length:count},(_,i)=>'<div class="entry"><label>'+(reaction?'Opportunity Attack Weapon':'Weapon for Hit '+(i+1))+'</label><select class="mazzyWeaponChoice" id="'+selectPrefix+(i+1)+'">'+mazzyActionOptions.map(x=>'<option>'+x+'</option>').join('')+'</select><div id="'+cardPrefix+(i+1)+'"></div></div>').join('');
+ host.innerHTML=Array.from({length:count},(_,i)=>'<div class="entry mazzyAttackSlot"><label>'+(reaction?'Opportunity Attack Weapon':'Weapon for Hit '+(i+1))+'</label><select class="mazzyWeaponChoice" id="'+selectPrefix+(i+1)+'">'+mazzyActionOptions.map(x=>'<option>'+x+'</option>').join('')+'</select><div id="'+cardPrefix+(i+1)+'"></div></div>').join('');
  for(let i=0;i<count;i++){
   const sel=$(selectPrefix+(i+1)),cardHost=$(cardPrefix+(i+1));
   const draw=()=>{const key=sel.value;cardHost.innerHTML=mazzyAttackCard(key,mazzyProfiles[key],i,reaction?'Attack':'Hit');wireAttack(cardHost);update()};
@@ -692,45 +692,82 @@ function readPanel(id){
  const host=$(id),lines=[];
  if(!host)return lines;
 
- // Keep every attack's fields grouped beneath its own hit heading.
+ // Mazzy uses a weapon selector wrapper around each hit card.
+ // Serialize the weapon choice and its hit together as one independent block.
+ const mazzySlots=[...host.children].filter(node=>node.classList?.contains('mazzyAttackSlot'));
+ if(mazzySlots.length){
+  mazzySlots.forEach((slot,index)=>{
+   const label=slot.querySelector(':scope > label')?.textContent.trim()||('Attack '+(index+1));
+   const weapon=slot.querySelector('.mazzyWeaponChoice')?.value||'Unspecified Weapon';
+   const card=slot.querySelector('.attackCard');
+   lines.push('  '+label.toUpperCase()+': '+weapon);
+   if(card){
+    const title=card.querySelector('strong')?.textContent||'Attack';
+    const target=card.querySelector('.attackTarget')?.value.trim();
+    const roll=card.querySelector('.roll')?.value.trim();
+    const mod=card.querySelector('.mod')?.value.trim();
+    const outcome=card.querySelector('.outcome')?.value;
+    const effect=card.querySelector('.effect')?.value;
+    lines.push('    '+title);
+    if(target)lines.push('      Target: '+target);
+    if(roll||mod){
+     const bonus=Number(mod)||0,total=roll?Number(roll)+bonus:null;
+     lines.push('      Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
+    }
+    if(outcome)lines.push('      Roll State: '+outcome);
+    [...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].forEach(field=>{
+     if(!field.value.trim())return;
+     const fieldLabel=field.parentElement?.querySelector('label')?.textContent||'Damage';
+     lines.push('      '+fieldLabel+': '+field.value.trim());
+    });
+    card.querySelectorAll('p.mechanicNote').forEach(note=>{
+     if(note.textContent.trim())lines.push('      '+note.textContent.trim());
+    });
+    if(effect&&effect!=='None')lines.push('      Effect: '+effect);
+    else lines.push('      Effect: None');
+   }
+   if(index<mazzySlots.length-1)lines.push('  --------------------------------');
+  });
+ }
+
+ // Standard attack cards (Bald Lil and other presets).
  host.querySelectorAll('.attackCard').forEach((card,index)=>{
+  if(card.closest('.mazzyAttackSlot'))return;
   const title=card.querySelector('strong')?.textContent||('Hit '+(index+1));
   const target=card.querySelector('.attackTarget')?.value.trim();
   const roll=card.querySelector('.roll')?.value.trim();
   const mod=card.querySelector('.mod')?.value.trim();
   const outcome=card.querySelector('.outcome')?.value;
   const effect=card.querySelector('.effect')?.value;
-
   lines.push('  '+title);
   if(target)lines.push('    Target: '+target);
-
   if(roll||mod){
    const bonus=Number(mod)||0,total=roll?Number(roll)+bonus:null;
    lines.push('    Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
   }
   if(outcome)lines.push('    Roll State: '+outcome);
-
-  const damageFields=[...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')];
-  damageFields.forEach(field=>{
+  [...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].forEach(field=>{
    if(!field.value.trim())return;
-   const label=field.parentElement?.querySelector('label')?.textContent||'Damage';
-   lines.push('    '+label+': '+field.value.trim());
+   const fieldLabel=field.parentElement?.querySelector('label')?.textContent||'Damage';
+   lines.push('    '+fieldLabel+': '+field.value.trim());
   });
-
+  card.querySelectorAll('p.mechanicNote').forEach(note=>{
+   if(note.textContent.trim())lines.push('    '+note.textContent.trim());
+  });
   if(effect&&effect!=='None')lines.push('    Effect: '+effect);
   else lines.push('    Effect: None');
  });
 
  host.querySelectorAll('p.mechanicNote').forEach(note=>{
+  if(note.closest('.attackCard'))return;
   if(note.textContent.trim())lines.push('  '+note.textContent.trim());
  });
  host.querySelectorAll('textarea.detailText').forEach(field=>{
   if(field.value.trim())lines.push('  Details: '+field.value.trim());
  });
-
  host.querySelectorAll('input:not(.roll):not(.mod):not([class^="damage"]),select:not(.outcome):not(.effect)').forEach(field=>{
-  if(field.closest('.dashMovementBuilder')||field.closest('.attackCard'))return;
-  if(field.matches('.baldWeapon,.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack'))return;
+  if(field.closest('.dashMovementBuilder')||field.closest('.attackCard')||field.closest('.mazzyAttackSlot'))return;
+  if(field.matches('.baldWeapon,.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack,.mazzyWeaponChoice'))return;
   if(field.closest('.baldActionPair'))return;
   if(field.value.trim()){
    const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
