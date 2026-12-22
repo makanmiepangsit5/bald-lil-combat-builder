@@ -585,30 +585,107 @@ function renderLumerSpecial(choice){
 function renderReaction(choice){const h=$('reactionDetail');h.innerHTML='';if(profiles[choice]){const p=profiles[choice];h.innerHTML=attackCard(choice,p,0);h.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',update));return}let html='';if(choice==='Deflect Attack (Energy)')html=field('Damage Reduction (all damage)','reduce','Amount');if(choice==='Deflect Attack: Redirect Attack')html=field('Damage Reduction (all damage)','reduce','Amount')+field('Redirect target','redirectTarget','Target')+'<div><label>Damage Type</label><select class="redirectType">'+['Acid','Bludgeoning','Cold','Fire','Force','Lightning','Necrotic','Piercing','Poison','Psychic','Radiant','Slashing','Thunder'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>'+field('Redirect Damage','redirectDamage','Amount / dice')+'<p class="muted">Redirect Attack hanya jika damage berhasil dikurangi menjadi 0. DEX save DC 17.</p>';if(choice==='Slow Fall')html='<div class="entry"><label>Falling Damage Reduced</label><input class="fallReduce" type="number" value="65" readonly aria-readonly="true"><p class="muted">Fixed preset: 65 damage reduction.</p></div>';if(choice==='Other')html='<label>Reaction description</label><textarea class="detailText"></textarea>';h.innerHTML=html;h.querySelectorAll('input,select,textarea').forEach(x=>x.addEventListener('input',update))}
 function populateOptions(id,items){const el=$(id),current=el.value;el.innerHTML='<option value="">Select</option>'+items.map(x=>'<option value="'+x+'">'+x+'</option>').join('')+'<option value="Other">Other</option>';if(items.includes(current))el.value=current}
 function applyPreset(){const p=val('combatantPreset');$('otherNameWrap').classList.toggle('hide',p!=='Other');if(p!=='Other')$('otherName').value='';const bald=p==='Bald Lil',lumer=p==='Lumer',mazzy=p==='Mazzy',jerbollah=p==='Jerbollah',iarno=p==='Iarno',other=p==='Other';$('otherNpcCreatureSections').classList.toggle('hide',!other);$('mazzyCombatSections').classList.toggle('hide',!mazzy);$('jerbollahCombatSections').classList.toggle('hide',!jerbollah);$('iarnoCombatSections').classList.toggle('hide',!iarno);$('baldCombatSections').classList.toggle('hide',!bald);$('lumerCombatSections').classList.toggle('hide',!lumer);$('lumerSpecialSection').classList.toggle('hide',!lumer);$('useSpecial').checked=false;$('lumerSpecialChoice').value='';$('lumerSpecialDetail').innerHTML='';$('climbSpeed').value=lumer?'30':'';$('baldOnlyNotice').classList.toggle('hide',bald||lumer||mazzy||jerbollah||iarno);if(bald){$('moveSpeed').value='50';$('climbSpeed').value='40';$('flySpeed').value='';$('swimSpeed').value=''}if(jerbollah||iarno){$('moveSpeed').value='30';$('climbSpeed').value=''}$('presetNoticeText').textContent=p+' belum dikonfigurasi. Menu Bald Lil tidak akan digunakan.';if(mazzy){$('moveSpeed').value='30';$('climbSpeed').value='';$('mazzyActionChoice').value='Attacks';$('mazzyBonusChoice').value='';$('mazzyReactionChoice').value='Opportunity Attack'}else if(lumer){$('moveSpeed').value='35';$('climbSpeed').value='30';$('lumerActionCategory').value='Attack';$('lumerBonusCategory').value='Attack';$('lumerReactionCategory').value='Opportunity Attack';$('lumerUseNick').checked=false;$('lumerNickControls').classList.remove('hide');$('lumerNickDetail').classList.add('hide')}else if(bald){$('moveSpeed').value='50';$('climbSpeed').value='40';$('actionChoice').value='Attacks';$('bonusChoice').value='Attacks';$('reactionChoice').value='Opportunity Attack'}update()}
-function movementCost(s){return s.type==='Movement'?Math.max(0,Number(s.distance)||0):Math.floor((Number(val('moveSpeed'))||0)/2)}
-function movementLabel(s){return s.type==='Movement'?s.direction:s.type}
+function movementAnalysis(){
+ const personalSpeed=Math.max(0,Number(val('moveSpeed'))||0);
+ const mountSpeed=Math.max(0,Number(val('mountSpeed'))||0);
+ let personalSpent=0,mountSpent=0,mounted=false,x=0,y=0;
+ const steps=[];
+ movementSteps.forEach((step,index)=>{
+  const type=step.type||'Movement';
+  let cost=0,pool='personal',note='';
+  if(type==='Mount'){
+   cost=Math.ceil(personalSpeed/2);
+   pool='personal';
+   personalSpent+=cost;
+   mounted=true;
+   note='Mounting cost';
+  }else if(type==='Unmount'){
+   cost=Math.ceil(personalSpeed/2);
+   pool='personal';
+   personalSpent+=cost;
+   mounted=false;
+   note='Dismounting cost';
+  }else if(type==='Stand Up from Prone'){
+   cost=Math.ceil((mounted&&mountSpeed>0?mountSpeed:personalSpeed)/2);
+   pool=mounted&&mountSpeed>0?'mount':'personal';
+   if(pool==='mount')mountSpent+=cost;else personalSpent+=cost;
+   note='Stand Up cost';
+  }else{
+   cost=Math.max(0,Number(step.distance)||0);
+   pool=mounted&&mountSpeed>0?'mount':'personal';
+   if(pool==='mount')mountSpent+=cost;else personalSpent+=cost;
+   const direction=directions[step.direction]||[0,0],squares=Math.round(cost/5);
+   x+=direction[0]*squares;y+=direction[1]*squares;
+  }
+  steps.push({type,cost,pool,mountedAfter:mounted,x,y,note});
+ });
+ return {
+  steps,personalSpeed,mountSpeed,personalSpent,mountSpent,
+  personalRemaining:personalSpeed-personalSpent,
+  mountRemaining:mountSpeed-mountSpent,
+  mounted,x,y
+ };
+}
+function movementCost(step){
+ const analysis=movementAnalysis();
+ const index=movementSteps.indexOf(step);
+ return index>=0?analysis.steps[index].cost:0;
+}
+function movementLabel(step){return step.type==='Movement'?step.direction:step.type}
 function movementReport(){
  if(!movementSteps.length)return '';
- let x=0,y=0,total=0;
- let out='MOVEMENT ROUTE\n';
- movementSteps.forEach((step,index)=>{
-  const cost=movementCost(step);
+ const a=movementAnalysis(),nl='\n';
+ let out='MOVEMENT ROUTE'+nl;
+ a.steps.forEach((step,index)=>{
   if(step.type==='Movement'){
-   const direction=directions[step.direction]||[0,0],squares=Math.round(cost/5);
-   x+=direction[0]*squares;
-   y+=direction[1]*squares;
-   out+='  '+(index+1)+'. '+step.direction+' — '+cost+' ft (position '+x+', '+y+')\n';
+   out+='  '+(index+1)+'. '+step.type+' — '+step.cost+' ft ('+step.pool+' movement; position '+step.x+', '+step.y+')'+nl;
   }else{
-   out+='  '+(index+1)+'. '+movementLabel(step)+' — '+cost+' ft (stationary step)\n';
+   out+='  '+(index+1)+'. '+step.type+' — '+step.cost+' ft ('+step.note+')'+nl;
   }
-  total+=cost;
  });
- const speed=Number(val('moveSpeed'))||0;
- out+='  Total: '+total+' ft\n';
- out+='  Remaining: '+(speed-total)+' ft'+(total>speed?' — EXCEEDS SPEED':'')+'\n';
- return out+'\n';
+ out+=nl+'PERSONAL MOVEMENT'+nl;
+ out+='  Base Speed: '+a.personalSpeed+' ft'+nl;
+ out+='  Spent: '+a.personalSpent+' ft'+nl;
+ out+='  Remaining: '+a.personalRemaining+' ft'+(a.personalRemaining<0?' — EXCEEDS SPEED':'')+nl;
+ if(a.steps.some(step=>step.pool==='mount')||movementSteps.some(step=>step.type==='Mount')){
+  out+=nl+'MOUNTED MOVEMENT'+nl;
+  out+='  Mount Speed: '+a.mountSpeed+' ft'+nl;
+  out+='  Spent: '+a.mountSpent+' ft'+nl;
+  out+='  Remaining: '+a.mountRemaining+' ft'+(a.mountRemaining<0?' — EXCEEDS SPEED':'')+nl;
+ }
+ out+='  Final State: '+(a.mounted?'Mounted':'On foot')+nl;
+ return out+nl;
 }
-function renderMovement(){const host=$('movementSteps');host.innerHTML='';let x=0,y=0,total=0;movementSteps.forEach((s,i)=>{s.type=s.type||'Movement';const cost=movementCost(s);if(s.type==='Movement'){const d=directions[s.direction]||[0,0],sq=Math.round(cost/5);x+=d[0]*sq;y+=d[1]*sq}total+=cost;const row=document.createElement('div');row.className='move-step';const num=document.createElement('strong');num.textContent=(i+1)+'.';const type=document.createElement('select');['Movement','Mount','Unmount','Stand Up from Prone'].forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;type.append(o)});type.value=s.type;const dir=document.createElement('select');Object.keys(directions).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;dir.append(o)});dir.value=s.direction||'Up';dir.disabled=s.type!=='Movement';const distance=document.createElement('input');distance.type='number';distance.min='5';distance.step='5';distance.value=s.distance||5;distance.disabled=s.type!=='Movement';const costLabel=document.createElement('span');costLabel.className='coords';costLabel.textContent=cost+' ft';const remove=document.createElement('button');remove.className='btn red small';remove.type='button';remove.textContent='×';row.append(num,type,dir,distance,costLabel,remove);host.append(row);type.onchange=()=>{movementSteps[i].type=type.value;renderMovement();update()};dir.onchange=()=>{movementSteps[i].direction=dir.value;renderMovement();update()};distance.onchange=()=>{movementSteps[i].distance=Math.max(5,Number(distance.value)||5);renderMovement();update()};remove.onclick=()=>{movementSteps.splice(i,1);renderMovement();update()}});$('movementSummary').textContent=total+' ft spent · '+(Number(val('moveSpeed'))-total)+' ft remaining';$('movementPosition').textContent='End: ('+x+', '+y+')';const special=val('moveStepType')!=='Movement';$('moveDirection').disabled=special;$('moveDistance').disabled=special}
+function renderMovement(){
+ const host=$('movementSteps');host.innerHTML='';
+ const a=movementAnalysis();
+ movementSteps.forEach((step,index)=>{
+  step.type=step.type||'Movement';
+  const result=a.steps[index],row=document.createElement('div');row.className='move-step';
+  const num=document.createElement('strong');num.textContent=(index+1)+'.';
+  const type=document.createElement('select');
+  ['Movement','Mount','Unmount','Stand Up from Prone'].forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;type.append(option)});
+  type.value=step.type;
+  const dir=document.createElement('select');
+  Object.keys(directions).forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;dir.append(option)});
+  dir.value=step.direction||'Up';dir.disabled=step.type!=='Movement';
+  const distance=document.createElement('input');distance.type='number';distance.min='5';distance.step='5';distance.value=step.distance||5;distance.disabled=step.type!=='Movement';
+  const costLabel=document.createElement('span');costLabel.className='coords';
+  costLabel.textContent=result.cost+' ft'+(step.type==='Movement'?' · '+result.pool:'');
+  const remove=document.createElement('button');remove.className='btn red small';remove.type='button';remove.textContent='×';
+  row.append(num,type,dir,distance,costLabel,remove);host.append(row);
+  type.onchange=()=>{movementSteps[index].type=type.value;renderMovement();update()};
+  dir.onchange=()=>{movementSteps[index].direction=dir.value;renderMovement();update()};
+  distance.onchange=()=>{movementSteps[index].distance=Math.max(5,Number(distance.value)||5);renderMovement();update()};
+  remove.onclick=()=>{movementSteps.splice(index,1);renderMovement();update()};
+ });
+ const summary=['Personal: '+a.personalRemaining+' ft remaining'];
+ if(movementSteps.some(step=>step.type==='Mount'))summary.push('Mount: '+a.mountRemaining+' ft remaining');
+ $('movementSummary').textContent=summary.join(' · ');
+ $('movementPosition').textContent='End: ('+a.x+', '+a.y+')'+(a.mounted?' · Mounted':' · On foot');
+ const special=val('moveStepType')!=='Movement';
+ $('moveDirection').disabled=special;$('moveDistance').disabled=special;
+}
 function addMovementStep(){const type=val('moveStepType')||'Movement';movementSteps.push({type,direction:val('moveDirection')||'Up',distance:Math.max(5,Number(val('moveDistance'))||5)});renderMovement();update()}
 function collectTurn(){const readCards=id=>[...$(id).querySelectorAll('.attackCard')].map((e,i)=>{const o={hit:i+1,roll:e.querySelector('.roll')?.value||'',modifier:e.querySelector('.mod')?.value||'',outcome:e.querySelector('.outcome')?.value||'',effects:e.querySelector('.effect')?.value||'',damage:[...e.querySelectorAll('[class^="damage"]')].map(x=>x.value)};return o});return {action:readCards('actionDetail'),bonus:readCards('bonusDetail')}}
 function readPanel(id){
