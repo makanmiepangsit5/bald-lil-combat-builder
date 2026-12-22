@@ -855,6 +855,68 @@ function readBaldPanel(id){
  });
  return lines;
 }
+function readLumerPanel(id){
+ const host=$(id),lines=[];
+ if(!host)return lines;
+ const pushCard=(card,index,title)=>{
+  const raw=(card.querySelector('strong')?.textContent||('Attack '+(index+1))).trim();
+  const hit=raw.match(/^(.*?)\s+—\s+Hit\s+(\d+)$/);
+  lines.push('  '+(title||raw).toUpperCase());
+  if(title&&hit)lines.push('    HIT '+hit[2]);
+  const target=card.querySelector('.attackTarget')?.value.trim();
+  const roll=card.querySelector('.roll')?.value.trim();
+  const mod=card.querySelector('.mod')?.value.trim();
+  const outcome=card.querySelector('.outcome')?.value;
+  if(target)lines.push('      Target: '+target);
+  if(roll||mod){
+   const total=roll?Number(roll)+(Number(mod)||0):null;
+   lines.push('      Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
+  }
+  if(outcome)lines.push('      Roll State: '+outcome);
+  [...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].forEach(field=>{
+   if(field.value?.trim()){
+    const label=field.parentElement?.querySelector('label')?.textContent||'Damage';
+    lines.push('      '+label+': '+field.value.trim());
+   }
+  });
+  card.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim())lines.push('      '+note.textContent.trim())});
+  const effect=card.querySelector('.effect')?.value;
+  lines.push('      Effect: '+(effect&&effect!=='None'?effect:'None'));
+ };
+ const entries=host.querySelector('.lumerAttackEntries');
+ if(entries){
+  const slots=[...entries.querySelectorAll(':scope > .entry')];
+  slots.forEach((slot,index)=>{
+   const weapon=slot.querySelector('.lumerWeapon')?.value||'Unspecified Weapon';
+   const cards=[...slot.querySelectorAll('.attackCard')];
+   cards.forEach((card,hitIndex)=>{
+    pushCard(card,hitIndex,'ATTACK '+(index+1)+' — '+weapon);
+    if(hitIndex<cards.length-1)lines.push('      --------------------------------');
+   });
+   if(index<slots.length-1)lines.push('  --------------------------------');
+  });
+ }else{
+  const weapon=host.querySelector('.lumerReactionWeapon')?.value;
+  const cards=[...host.querySelectorAll('.attackCard')];
+  cards.forEach((card,index)=>pushCard(card,index,weapon?'REACTION ATTACK — '+weapon:null));
+ }
+ host.querySelectorAll('p.mechanicNote').forEach(note=>{
+  if(note.closest('.attackCard'))return;
+  if(note.textContent.trim())lines.push('  '+note.textContent.trim());
+ });
+ host.querySelectorAll('textarea.detailText').forEach(field=>{
+  if(field.value.trim())lines.push('  Details: '+field.value.trim());
+ });
+ host.querySelectorAll('input,select,textarea').forEach(field=>{
+  if(field.closest('.attackCard')||field.closest('.lumerAttackEntries'))return;
+  if(field.matches('.lumerWeapon,.lumerReactionWeapon,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText'))return;
+  if(field.value?.trim()){
+   const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
+   lines.push('  '+label+': '+field.value.trim());
+  }
+ });
+ return lines;
+}
 function build(){
  const nl='\n';
  let s='THE CHRONICLES OF BALD LIL'+nl+'COMBAT TURN DECLARATION'+nl+'================================'+nl;
@@ -892,11 +954,11 @@ function build(){
   ];
   lumerSteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
    s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
-   const lines=readPanel(step.panel);
+   const lines=readLumerPanel(step.panel);
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl;
    if(step.name==='ACTION'&&$('lumerUseNick').checked&&!$('lumerNickDetail').classList.contains('hide')){
     s+='WEAPON MASTERY: NICK'+nl;
-    const nick=readPanel('lumerNickCard');
+    const nick=readLumerPanel('lumerNickCard');
     s+=(nick.length?nick.join(nl):'  No additional details entered')+nl;
    }
    s+=nl;
