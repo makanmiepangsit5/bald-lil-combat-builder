@@ -692,14 +692,23 @@ function readPanel(id){
  const host=$(id),lines=[];
  if(!host)return lines;
 
- // Serialize attack cards once; do not collect their child fields again below.
+ // Keep every attack's fields grouped beneath its own hit heading.
  host.querySelectorAll('.attackCard').forEach((card,index)=>{
   const title=card.querySelector('strong')?.textContent||('Hit '+(index+1));
   const target=card.querySelector('.attackTarget')?.value.trim();
   const roll=card.querySelector('.roll')?.value.trim();
   const mod=card.querySelector('.mod')?.value.trim();
   const outcome=card.querySelector('.outcome')?.value;
+  const effect=card.querySelector('.effect')?.value;
+
+  lines.push('  '+title);
   if(target)lines.push('    Target: '+target);
+
+  if(roll||mod){
+   const bonus=Number(mod)||0,total=roll?Number(roll)+bonus:null;
+   lines.push('    Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
+  }
+  if(outcome)lines.push('    Roll State: '+outcome);
 
   const damageFields=[...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')];
   damageFields.forEach(field=>{
@@ -708,13 +717,6 @@ function readPanel(id){
    lines.push('    '+label+': '+field.value.trim());
   });
 
-  const effect=card.querySelector('.effect')?.value;
-  lines.push('  '+title);
-  if(roll||mod){
-   const bonus=Number(mod)||0,total=roll?Number(roll)+bonus:null;
-   lines.push('    Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
-  }
-  if(outcome)lines.push('    Roll State: '+outcome);
   if(effect&&effect!=='None')lines.push('    Effect: '+effect);
   else lines.push('    Effect: None');
  });
