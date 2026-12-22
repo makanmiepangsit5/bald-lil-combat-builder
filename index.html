@@ -917,6 +917,55 @@ function readLumerPanel(id){
  });
  return lines;
 }
+function readMazzyPanel(id){
+ const host=$(id),lines=[];
+ if(!host)return lines;
+ const slots=[...host.querySelectorAll('.mazzyAttackSlot')];
+ if(slots.length){
+  slots.forEach((slot,index)=>{
+   const weapon=slot.querySelector('.mazzyWeaponChoice')?.value||'Unspecified Weapon';
+   const cards=[...slot.querySelectorAll('.attackCard')];
+   lines.push('  '+(host.id==='mazzyReactionDetail'?'REACTION ATTACK':'ATTACK '+(index+1))+' — '+weapon.toUpperCase());
+   cards.forEach((card,hitIndex)=>{
+    const title=(card.querySelector('strong')?.textContent||'Attack').trim();
+    const match=title.match(/—\s*(Hit|Attack)\s*(\d+)/i);
+    lines.push('    '+(match?match[1].toUpperCase()+' '+match[2]:title));
+    const target=card.querySelector('.attackTarget')?.value.trim();
+    const roll=card.querySelector('.roll')?.value.trim();
+    const mod=card.querySelector('.mod')?.value.trim();
+    const outcome=card.querySelector('.outcome')?.value;
+    if(target)lines.push('      Target: '+target);
+    if(roll||mod){
+     const total=roll?Number(roll)+(Number(mod)||0):null;
+     lines.push('      Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
+    }
+    if(outcome)lines.push('      Roll State: '+outcome);
+    card.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim())lines.push('      '+note.textContent.trim())});
+    [...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].forEach(field=>{
+     if(field.value?.trim()){
+      const label=field.parentElement?.querySelector('label')?.textContent||'Damage';
+      lines.push('      '+label+': '+field.value.trim());
+     }
+    });
+    const effect=card.querySelector('.effect')?.value;
+    lines.push('      Effect: '+(effect&&effect!=='None'?effect:'None'));
+    if(hitIndex<cards.length-1)lines.push('      ------------------------------');
+   });
+   if(index<slots.length-1)lines.push('  --------------------------------');
+  });
+ }else{
+  host.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim())lines.push('  '+note.textContent.trim())});
+  host.querySelectorAll('textarea.detailText').forEach(field=>{if(field.value.trim())lines.push('  Details: '+field.value.trim())});
+  host.querySelectorAll('input,select,textarea').forEach(field=>{
+   if(field.matches('.roll,.mod,[class^="damage"],.outcome,.effect,.detailText'))return;
+   if(field.value?.trim()){
+    const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
+    lines.push('  '+label+': '+field.value.trim());
+   }
+  });
+ }
+ return lines;
+}
 function build(){
  const nl='\n';
  let s='THE CHRONICLES OF BALD LIL'+nl+'COMBAT TURN DECLARATION'+nl+'================================'+nl;
@@ -1004,7 +1053,7 @@ function build(){
   ];
   mazzySteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
    s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
-   const lines=readPanel(step.panel);
+   const lines=readMazzyPanel(step.panel);
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   });
  }else{
