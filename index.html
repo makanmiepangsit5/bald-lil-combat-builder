@@ -1275,6 +1275,8 @@ function build(){
  if($('useSpecial')?.checked&&preset==='Lumer'){
   s+='SPECIAL'+nl+'--------------------------------'+nl+'Type: '+(val('lumerSpecialChoice')||'Not selected')+nl;
   const lines=readPanel('lumerSpecialDetail');
+  const withdrawRoute=$('lumerSpecialDetail')?.querySelector('.dashSummary')?.textContent.trim();
+  if(val('lumerSpecialChoice')==='Withdraw'&&withdrawRoute&&withdrawRoute!=='Route not entered.')lines.push('  Withdraw Movement: '+withdrawRoute);
   s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
  }
  if(val('notes'))s+='ADDITIONAL NOTES'+nl+val('notes')+nl+nl;
