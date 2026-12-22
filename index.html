@@ -950,7 +950,7 @@ function readLumerPanel(id){
   if(outcome)lines.push('      Roll State: '+outcome);
   [...card.querySelectorAll('input[class^="damage"],select[class^="damage"],select.conditionalDamage,input.effectDamage')].forEach(field=>{
    if(field.value?.trim()){
-    const label=field.parentElement?.querySelector('label')?.textContent||(field.classList.contains('conditionalDamage')?'Conditional Damage':'Damage');
+    const label=(field.previousElementSibling?.tagName==='LABEL'?field.previousElementSibling.textContent:field.parentElement?.querySelector('label')?.textContent)||(field.classList.contains('conditionalDamage')?'Conditional Damage':'Damage');
     lines.push('      '+label+': '+field.value.trim());
    }
   });
