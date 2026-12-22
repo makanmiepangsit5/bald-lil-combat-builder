@@ -111,11 +111,12 @@ const lumerProfiles={
 'Dagger':{targetField:true,hits:1,mod:'+9',damage:['Piercing','Force'],effect:['None']},
 'Dragon Slayer Shortsword':{targetField:true,hits:1,mod:'+10',damage:['Piercing','Force'],effect:['Vex','None']},
 'Hand Crossbow (30/120)':{targetField:true,hits:1,mod:'+9',damage:['Piercing','Force'],range:'30/120',effect:['Vex','None']},
-'Rapier of Stealing':{targetField:true,hits:1,mod:'+9',damage:['Piercing','Force'],fixed:['','','15 Necrotic — Natural 20 / Critical Hit only'],effect:['Vex','None']},
+'Rapier of Stealing':{targetField:true,hits:1,mod:'+9',damage:['Piercing','Force'],conditionalDamage:{label:'Conditional Damage (Natural 20 / Critical Hit)',value:'15 Necrotic'},effect:['Vex','None']},
 'Scimitar':{targetField:true,hits:1,mod:'+9',damage:['Slashing','Force'],effect:['None']},
 'Shortsword':{targetField:true,hits:1,mod:'+9',damage:['Piercing','Force'],effect:['Vex','None']}
 };
 const lumerActionOptions=['Dagger','Dagger of Venom','Dragon Slayer Shortsword','Hand Crossbow (30/120)','Rapier of Stealing','Scimitar','Shortsword','Unarmed Strike'];
+const lumerReactionOptions=['Unarmed Strike','Dagger of Venom','Dagger','Dragon Slayer Shortsword','Rapier of Stealing','Scimitar'];
 const mazzyProfiles={
 'Unarmed Strike':{mod:'+9',fixed:['5'],effect:['None']},
 'Giant Slayer Greatsword':{mod:'+10',baseTypes:['Slashing','Radiant'],extraDamage:true,range:'Melee',effect:['Graze — on a miss, deal 5 Slashing / Radiant']},
@@ -410,7 +411,7 @@ function renderIarnoReaction(){
 }
 function field(label,cls,placeholder=''){return '<div><label>'+label+'</label><input class="'+cls+'" placeholder="'+placeholder+'"></div>'}
 function damageField(label,cls){return '<div><label>'+label+'</label><select class="'+cls+'"><option>Bludgeoning</option><option>Force</option></select></div>'}
-function attackCard(title,profile,index){let html='<div class="entry attackCard"><div class="row"><strong>'+title+' — Hit '+(index+1)+'</strong><span class="muted">Attack Modifier '+profile.mod+'</span></div>'+(profile.targetField?'<label>Target</label><input class="attackTarget" placeholder="Target for this hit">':'')+'<div class="grid3">'+field('Attack Roll (d20)','roll','Enter d20 result')+'<div><label>Fixed Modifier</label><input class="mod" value="'+profile.mod+'" readonly aria-readonly="true"></div><div><label>Roll State</label><select class="outcome"><option value="">Not specified</option><option>Normal</option><option>Advantage</option><option>Disadvantage</option><option>Critical Hit</option><option>Critical Miss</option></select></div></div><div class="grid" style="margin-top:8px">'+profile.damage.map((d,i)=>profile.fixed&&profile.fixed[i]?'<div><label>'+d+' Damage</label><input value="'+profile.fixed[i]+'" readonly aria-readonly="true"></div>':d==='Bludgeoning / Force'?(profile.damageAmountForType?'<div><label>Damage Type</label><select class="damage'+i+'Type"><option>Bludgeoning</option><option>Force</option></select></div><div><label>Damage Amount</label><input class="damage'+i+'Amount" placeholder="Dice / amount"></div>':damageField('Damage Type','damage'+i)):field(d+' Damage','damage'+i,'Dice / amount')).join('')+(profile.fixed&&profile.fixed[2]?'<div><label>Conditional Damage</label><input value="'+profile.fixed[2]+'" readonly aria-readonly="true"></div>':'')+'</div><div style="margin-top:8px"><label>Effect</label><select class="effect">'+profile.effect.map(x=>'<option>'+x+'</option>').join('')+'</select></div></div>';return html}
+function attackCard(title,profile,index){let html='<div class="entry attackCard"><div class="row"><strong>'+title+' — Hit '+(index+1)+'</strong><span class="muted">Attack Modifier '+profile.mod+'</span></div>'+(profile.targetField?'<label>Target</label><input class="attackTarget" placeholder="Target for this hit">':'')+'<div class="grid3">'+field('Attack Roll (d20)','roll','Enter d20 result')+'<div><label>Fixed Modifier</label><input class="mod" value="'+profile.mod+'" readonly aria-readonly="true"></div><div><label>Roll State</label><select class="outcome"><option value="">Not specified</option><option>Normal</option><option>Advantage</option><option>Disadvantage</option><option>Critical Hit</option><option>Critical Miss</option></select></div></div><div class="grid" style="margin-top:8px">'+profile.damage.map((d,i)=>profile.fixed&&profile.fixed[i]?'<div><label>'+d+' Damage</label><input value="'+profile.fixed[i]+'" readonly aria-readonly="true"></div>':d==='Bludgeoning / Force'?(profile.damageAmountForType?'<div><label>Damage Type</label><select class="damage'+i+'Type"><option>Bludgeoning</option><option>Force</option></select></div><div><label>Damage Amount</label><input class="damage'+i+'Amount" placeholder="Dice / amount"></div>':damageField('Damage Type','damage'+i)):field(d+' Damage','damage'+i,'Dice / amount')).join('')+(profile.conditionalDamage?'<div><label>'+profile.conditionalDamage.label+'</label><select class="conditionalDamage"><option value="None" selected>None</option><option value="'+profile.conditionalDamage.value+'">'+profile.conditionalDamage.value+'</option></select></div>':'')+(profile.fixed&&profile.fixed[2]?'<div><label>Conditional Damage</label><input value="'+profile.fixed[2]+'" readonly aria-readonly="true"></div>':'')+'</div><div style="margin-top:8px"><label>Effect</label><select class="effect">'+profile.effect.map(x=>'<option>'+x+'</option>').join('')+'</select></div></div>';return html}
 function lumerAttackCard(choice,title){const p=lumerProfiles[choice];return attackCard(title||choice,p,0)}
 function renderAttack(kind,choice){
  const host=$(kind==='action'?'actionDetail':'bonusDetail');
@@ -574,7 +575,7 @@ function renderLumerAction(){
   host.innerHTML='<label>Spell</label><select class="lumerMagicChoice"><option>Cure Wounds</option><option>Faeri Fire</option><option>Longstrider</option><option>Darkness</option><option>Fear</option></select><div class="lumerMagicDetail"></div>';
   const sel=host.querySelector('.lumerMagicChoice'),d=host.querySelector('.lumerMagicDetail');
   const render=()=>{let x='';
-   if(sel.value==='Cure Wounds')x='<label>Target</label><input class="detailValue" placeholder="Creature name"><label>HP healed</label><input class="detailValue" type="number" min="0" placeholder="HP">';
+   if(sel.value==='Cure Wounds')x='<div><label>Target</label><input class="detailValue" placeholder="Creature name"></div><div><label>Heal</label><input class="detailValue" type="number" min="0" placeholder="HP"></div>';
    if(sel.value==='Faeri Fire')x='<p class="mechanicNote">20-ft radius. DEX save DC 14 or shed Dim Light in a 10-ft radius and cannot benefit from the Invisible condition. Attack rolls against an affected creature or object have Advantage if the attacker can see it.</p><label>Target(s) / area</label><input class="detailValue" placeholder="Targets or point of origin"><label>Save / outcome notes</label><textarea class="detailText"></textarea>';
    if(sel.value==='Longstrider')x='<label>Target</label><input class="detailValue" placeholder="Creature name"><p class="mechanicNote">Target’s Speed increases by 10 ft.</p>';
    if(sel.value==='Darkness')x='<label>Point of origin / target</label><input class="detailValue" placeholder="Point within range"><p class="mechanicNote">Magical Darkness spreads from a point within range and fills a 15-ft-radius Sphere.</p>';
@@ -765,7 +766,7 @@ function readPanel(id){
      lines.push('      Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
     }
     if(outcome)lines.push('      Roll State: '+outcome);
-    [...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].forEach(field=>{
+    [...card.querySelectorAll('input[class^="damage"],select[class^="damage"],select.conditionalDamage')].forEach(field=>{
      if(!field.value.trim())return;
      const fieldLabel=field.parentElement?.querySelector('label')?.textContent||'Damage';
      lines.push('      '+fieldLabel+': '+field.value.trim());
@@ -947,7 +948,7 @@ function readLumerPanel(id){
   if(outcome)lines.push('      Roll State: '+outcome);
   [...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].forEach(field=>{
    if(field.value?.trim()){
-    const label=field.parentElement?.querySelector('label')?.textContent||'Damage';
+    const label=field.parentElement?.querySelector('label')?.textContent||(field.classList.contains('conditionalDamage')?'Conditional Damage':'Damage');
     lines.push('      '+label+': '+field.value.trim());
    }
   });
