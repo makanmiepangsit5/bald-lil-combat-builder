@@ -972,6 +972,16 @@ function readLumerPanel(id){
   const cards=[...host.querySelectorAll('.attackCard')];
   cards.forEach((card,index)=>pushCard(card,index,weapon?'REACTION ATTACK — '+weapon:null));
  }
+ // Lumer selected ability/skill check and route summaries.
+ const skillSelect=host.querySelector('.lumerSkillCheckSkill');
+ const skillRoll=host.querySelector('.lumerSkillCheckRoll');
+ if(skillSelect){
+  const option=skillSelect.selectedOptions[0],skill=skillSelect.value,ability=skillSelect.dataset.ability||'Ability',mod=Number(option?.dataset.mod)||0,raw=skillRoll?.value.trim()||'___';
+  lines.push('  '+ability+' ('+skill+') Check: '+raw+' '+(mod>=0?'+':'')+mod+(raw==='___'?'':' = '+(Number(raw)+mod)));
+ }
+ const influenceAbility=host.querySelector('.lumerInfluenceAbility')?.value;
+ if(influenceAbility)lines.push('  Selected Ability: '+influenceAbility);
+ host.querySelectorAll('.dashMovementBuilder').forEach(builder=>{const summary=builder.querySelector('.dashSummary')?.textContent.trim();if(summary)lines.push('  '+summary)});
  host.querySelectorAll('p.mechanicNote').forEach(note=>{
   if(note.closest('.attackCard'))return;
   if(note.textContent.trim())lines.push('  '+note.textContent.trim());
@@ -981,7 +991,7 @@ function readLumerPanel(id){
  });
  host.querySelectorAll('input,select,textarea').forEach(field=>{
   if(field.closest('.attackCard')||field.closest('.lumerAttackEntries'))return;
-  if(field.matches('.lumerWeapon,.lumerReactionWeapon,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText'))return;
+  if(field.matches('.lumerWeapon,.lumerReactionWeapon,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.lumerSkillCheckSkill,.lumerSkillCheckRoll,.lumerInfluenceAbility'))return;
   if(field.value?.trim()){
    const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
    lines.push('  '+label+': '+field.value.trim());
