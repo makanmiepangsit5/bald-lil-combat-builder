@@ -470,19 +470,22 @@ function renderBaldAction(){
   mountDashBuilder(host,'actionDashMovement',50,'Dash',true);return
  }
  const skillGroups={
-  'Hide':{title:'Dexterity (Stealth) Check',skills:[['Stealth',12]]},
-  'Influence':{ability:true,groups:{'Charisma':[['Deception',-1],['Intimidation',-1],['Performance',-1],['Persuasion',4]],'Wisdom':[['Animal Handling',4]]}},
-  'Search':{title:'Wisdom Check',skills:[['Insight',9],['Medicine',4],['Perception',9],['Survival',4]]},
-  'Study':{title:'Intelligence Check',skills:[['Arcana',-1],['History',-1],['Investigation',-1],['Nature',-1],['Religion',4]]}
+  'Hide':{ability:'Dexterity',skills:[['Stealth',12]]},
+  'Influence':{abilitySelect:true,groups:{'Charisma':[['Deception',-1],['Intimidation',-1],['Performance',-1],['Persuasion',4]],'Wisdom':[['Animal Handling',4]]}},
+  'Search':{ability:'Wisdom',skills:[['Insight',9],['Medicine',4],['Perception',9],['Survival',4]]},
+  'Study':{ability:'Intelligence',skills:[['Arcana',-1],['History',-1],['Investigation',-1],['Nature',-1],['Religion',4]]}
  };
  if(skillGroups[cat]){
   const config=skillGroups[cat];
-  const renderFields=skills=>skills.map(([name,mod])=>'<div class="grid" style="align-items:end;margin:8px 0"><div><label>'+name+' Check — d20</label><input class="skillCheckRoll" data-skill="'+name+'" data-mod="'+mod+'" type="number" min="1" max="20" placeholder="Enter d20 result"></div><div><label>Modifier</label><input value="'+(mod>=0?'+':'')+mod+'" disabled></div></div>').join('');
-  if(config.ability){
-   host.innerHTML='<label>Ability Check</label><select class="influenceAbility"><option value="Charisma">Charisma</option><option value="Wisdom">Wisdom</option></select><div class="influenceSkillFields" style="margin-top:10px">'+renderFields(config.groups.Charisma)+'</div>';
+  const renderCheck=(ability,skills)=>{
+   const options=skills.map(([name,mod])=>'<option value="'+name+'" data-mod="'+mod+'">'+name+' ('+(mod>=0?'+':'')+mod+')</option>').join('');
+   return '<div class="skillCheckControls"><label>'+ability+' Check — Skill</label><select class="skillCheckSkill" data-ability="'+ability+'">'+options+'</select><label> d20 Result</label><input class="skillCheckRoll" type="number" min="1" max="20" placeholder="Enter d20 result"></div>';
+  };
+  if(config.abilitySelect){
+   host.innerHTML='<label>Ability Check</label><select class="influenceAbility"><option value="Charisma">Charisma</option><option value="Wisdom">Wisdom</option></select><div class="influenceSkillFields" style="margin-top:10px">'+renderCheck('Charisma',config.groups.Charisma)+'</div>';
    const ability=host.querySelector('.influenceAbility'),fields=host.querySelector('.influenceSkillFields');
-   ability.onchange=()=>{fields.innerHTML=renderFields(config.groups[ability.value]);wireAttack(host);update()};
-  }else host.innerHTML='<p class="mechanicNote">'+config.title+'</p>'+renderFields(config.skills);
+   ability.onchange=()=>{fields.innerHTML=renderCheck(ability.value,config.groups[ability.value]);wireAttack(host);update()};
+  }else host.innerHTML='<p class="mechanicNote">'+config.ability+' Check</p>'+renderCheck(config.ability,config.skills);
   wireAttack(host);return;
  }
  if(cat==='Stunning Strike'){
@@ -870,14 +873,16 @@ function readBaldPanel(id){
  }
 
  host.querySelectorAll('.dashMovementBuilder').forEach(builder=>{const summary=builder.querySelector('.dashSummary')?.textContent.trim();if(summary)lines.push('  '+summary)});
- // Skill check results for Hide, Influence, Search, and Study.
- const influenceAbility=host.querySelector('.influenceAbility')?.value;
- if(influenceAbility)lines.push('  Ability Check: '+influenceAbility);
- host.querySelectorAll('.skillCheckRoll').forEach(field=>{
-  const raw=field.value.trim();if(!raw)return;
-  const skill=field.dataset.skill||'Skill',mod=Number(field.dataset.mod)||0;
-  lines.push('  '+skill+' Check: '+raw+' '+(mod>=0?'+':'')+mod+' = '+(Number(raw)+mod));
- });
+ // One selectable skill check per Action category (Hide, Influence, Search, Study).
+ const skillSelect=host.querySelector('.skillCheckSkill');
+ const skillRoll=host.querySelector('.skillCheckRoll');
+ if(skillSelect){
+  const option=skillSelect.selectedOptions[0],skill=skillSelect.value;
+  const ability=skillSelect.dataset.ability||'Ability';
+  const mod=Number(option?.dataset.mod)||0;
+  const raw=skillRoll?.value.trim()||'___';
+  lines.push('  '+ability+' ('+skill+') Check: '+raw+' '+(mod>=0?'+':'')+mod+(raw==='___'?'':' = '+(Number(raw)+mod)));
+ }
  // Semantic output for Bald's healing and Deflect Attack controls.
  const healTarget=host.querySelector('.healTarget')?.value.trim();
  const healAmount=host.querySelector('.healAmount')?.value.trim();
@@ -898,7 +903,7 @@ function readBaldPanel(id){
  });
  host.querySelectorAll('input,select,textarea').forEach(field=>{
   if(field.closest('.attackCard')||field.closest('.baldActionPair')||field.closest('.baldBonusCard')||field.closest('.baldReactionCard'))return;
-  if(field.matches('.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.healTarget,.healAmount,.deflectReduction,.deflectTarget,.deflectDamage,.skillCheckRoll,.influenceAbility'))return;
+  if(field.matches('.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.healTarget,.healAmount,.deflectReduction,.deflectTarget,.deflectDamage,.skillCheckRoll,.skillCheckSkill,.influenceAbility'))return;
   if(field.value?.trim()){
    const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
    lines.push('  '+label+': '+field.value.trim());
