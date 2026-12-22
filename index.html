@@ -1015,6 +1015,66 @@ function readJerbollahPanel(id){
  });
  return lines;
 }
+function readIarnoPanel(id){
+ const host=$(id),lines=[];
+ if(!host)return lines;
+ const panelLabel=id==='iarnoActionDetail'?'ACTION':id==='iarnoBonusDetail'?'BONUS ACTION':'REACTION';
+ const selected=[...host.querySelectorAll('select')].find(el=>/Choice|Spell|Attack/.test(el.id));
+ const selectedName=selected?.value||'';
+ const cards=[...host.querySelectorAll('.attackCard')];
+ const used=new Set();
+ cards.forEach((card,index)=>{
+  const heading=(card.querySelector('strong')?.textContent||selectedName||'Attack').trim();
+  lines.push('  '+panelLabel+' — '+(selectedName||heading).toUpperCase()+(cards.length>1?' — HIT '+(index+1):''));
+  if(heading!==selectedName)lines.push('    '+heading);
+  const target=card.querySelector('.attackTarget')?.value.trim()||host.querySelector('input.iarnoTarget')?.value.trim();
+  const roll=card.querySelector('.roll')?.value.trim();
+  const mod=card.querySelector('.mod')?.value.trim();
+  const outcome=card.querySelector('.outcome')?.value;
+  if(target)lines.push('    Target: '+target);
+  if(roll||mod){
+   const total=roll?Number(roll)+(Number(mod)||0):null;
+   lines.push('    Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
+  }
+  if(outcome)lines.push('    Roll State: '+outcome);
+  card.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim())lines.push('    '+note.textContent.trim())});
+  [...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].forEach(field=>{
+   used.add(field);
+   if(field.value?.trim()){
+    const label=field.parentElement?.querySelector('label')?.textContent||'Damage';
+    lines.push('    '+label+': '+field.value.trim());
+   }
+  });
+  card.querySelectorAll('select').forEach(field=>{
+   if(field.value?.trim()&&!field.matches('.effect,[class^="damage"]')){
+    used.add(field);
+    const label=field.parentElement?.querySelector('label')?.textContent||'Selection';
+    lines.push('    '+label+': '+field.value.trim());
+   }
+  });
+  const effect=card.querySelector('.effect')?.value;
+  if(effect)lines.push('    Effect: '+effect);
+  if(index<cards.length-1)lines.push('  --------------------------------');
+ });
+ host.querySelectorAll('p.mechanicNote').forEach(note=>{
+  if(note.closest('.attackCard'))return;
+  if(note.textContent.trim())lines.push('  '+note.textContent.trim());
+ });
+ host.querySelectorAll('input,select,textarea').forEach(field=>{
+  if(field.closest('.attackCard')||used.has(field))return;
+  if(field.matches('.roll,.mod,.outcome,.effect,.detailText,.iarnoExtraOrb'))return;
+  if(field.classList.contains('iarnoExtraOrbDetail')||field.closest('.iarnoExtraOrbDetail.hide'))return;
+  if(field.type==='checkbox'){
+   if(field.checked)lines.push('  '+(field.parentElement?.textContent.trim()||'Option')+': Yes');
+   return;
+  }
+  if(field.value?.trim()){
+   const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
+   lines.push('  '+label+': '+field.value.trim());
+  }
+ });
+ return lines;
+}
 function build(){
  const nl='\n';
  let s='THE CHRONICLES OF BALD LIL'+nl+'COMBAT TURN DECLARATION'+nl+'================================'+nl;
@@ -1069,7 +1129,7 @@ function build(){
   ];
   iarnoSteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
    s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
-   const lines=readPanel(step.panel);
+   const lines=readIarnoPanel(step.panel);
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   });
  }else if(isJerbollah){
