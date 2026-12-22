@@ -766,7 +766,7 @@ function readPanel(id){
      lines.push('      Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
     }
     if(outcome)lines.push('      Roll State: '+outcome);
-    [...card.querySelectorAll('input[class^="damage"],select[class^="damage"],select.conditionalDamage')].forEach(field=>{
+    [...card.querySelectorAll('input[class^="damage"],select[class^="damage"],select.conditionalDamage,select.conditionalDamage')].forEach(field=>{
      if(!field.value.trim())return;
      const fieldLabel=field.parentElement?.querySelector('label')?.textContent||'Damage';
      lines.push('      '+fieldLabel+': '+field.value.trim());
