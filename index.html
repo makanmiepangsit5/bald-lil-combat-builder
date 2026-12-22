@@ -553,7 +553,23 @@ function renderLumerAction(){
   renderLumerAttackEntries($('lumerActionEntries'),lumerActionOptions,'Dagger','addLumerAction');renderLumerNick();return
  }
  if(cat==='Dash'){host.innerHTML='<p class="mechanicNote">Dash — additional movement using Lumer’s 35-ft Speed.</p>';mountDashBuilder(host,'lumerActionDashMovement',35);return}
- if(['Disengage','Dodge','Help','Hide','Influence','Ready','Search','Study','Utilize'].includes(cat)){host.innerHTML='<p class="mechanicNote">Action: '+cat+'.</p><label>Details / target (if applicable)</label><textarea class="detailText" placeholder="Optional target or action details..."></textarea>';wireAttack(host);return}
+ if(['Hide','Influence','Search','Study'].includes(cat)){
+  const groups={
+   Hide:{ability:'Dexterity',skills:[['Stealth',13]]},
+   Influence:{selectAbility:true,groups:{Charisma:[['Deception',4],['Intimidation',4],['Performance',0],['Persuasion',0]],Wisdom:[['Animal Handling',6]]}},
+   Search:{ability:'Wisdom',skills:[['Insight',2],['Medicine',2],['Perception',6],['Survival',2]]},
+   Study:{ability:'Intelligence',skills:[['Arcana',-1],['History',-1],['Investigation',7],['Nature',-1],['Religion',-1]]}
+  };
+  const cfg=groups[cat];
+  const renderCheck=(ability,skills)=>'<div><label>'+ability+' Check — Skill</label><select class="lumerSkillCheckSkill" data-ability="'+ability+'">'+skills.map(([name,mod])=>'<option value="'+name+'" data-mod="'+mod+'">'+name+' ('+(mod>=0?'+':'')+mod+')</option>').join('')+'</select><label>d20 Result</label><input class="lumerSkillCheckRoll" type="number" min="1" max="20" placeholder="Enter d20 result"></div>';
+  if(cfg.selectAbility){
+   host.innerHTML='<label>Ability Check</label><select class="lumerInfluenceAbility"><option value="Charisma">Charisma</option><option value="Wisdom">Wisdom</option></select><div class="lumerInfluenceSkillFields">'+renderCheck('Charisma',cfg.groups.Charisma)+'</div>';
+   const ability=host.querySelector('.lumerInfluenceAbility'),fields=host.querySelector('.lumerInfluenceSkillFields');
+   ability.onchange=()=>{fields.innerHTML=renderCheck(ability.value,cfg.groups[ability.value]);wireAttack(host);update()};
+  }else host.innerHTML='<p class="mechanicNote">'+cfg.ability+' Check</p>'+renderCheck(cfg.ability,cfg.skills);
+  wireAttack(host);return;
+ }
+ if(['Disengage','Dodge','Help','Ready','Utilize'].includes(cat)){host.innerHTML='<p class="mechanicNote">Action: '+cat+'.</p><label>Details / target (if applicable)</label><textarea class="detailText" placeholder="Optional target or action details..."></textarea>';wireAttack(host);return}
  if(cat==='Magic'){
   host.innerHTML='<label>Spell</label><select class="lumerMagicChoice"><option>Cure Wounds</option><option>Faeri Fire</option><option>Longstrider</option><option>Darkness</option><option>Fear</option></select><div class="lumerMagicDetail"></div>';
   const sel=host.querySelector('.lumerMagicChoice'),d=host.querySelector('.lumerMagicDetail');
