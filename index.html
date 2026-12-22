@@ -776,6 +776,85 @@ function readPanel(id){
  });
  return lines;
 }
+function readBaldPanel(id){
+ const host=$(id),lines=[];
+ if(!host)return lines;
+
+ const pushCard=(card,index,sectionTitle)=>{
+  const rawTitle=(card.querySelector('strong')?.textContent||('Attack '+(index+1))).trim();
+  const hitMatch=rawTitle.match(/^(.*?)\s+—\s+Hit\s+(\d+)$/);
+  const hitLabel=hitMatch?'HIT '+hitMatch[2]:'HIT '+(index+1);
+  lines.push('  '+(sectionTitle||rawTitle).toUpperCase());
+  if(sectionTitle)lines.push('    '+hitLabel);
+  const target=card.querySelector('.attackTarget')?.value.trim();
+  const roll=card.querySelector('.roll')?.value.trim();
+  const mod=card.querySelector('.mod')?.value.trim();
+  const outcome=card.querySelector('.outcome')?.value;
+  if(target)lines.push('      Target: '+target);
+  if(roll||mod){
+   const bonus=Number(mod)||0,total=roll?Number(roll)+bonus:null;
+   lines.push('      Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
+  }
+  if(outcome)lines.push('      Roll State: '+outcome);
+  [...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].forEach(field=>{
+   if(!field.value.trim())return;
+   const label=field.parentElement?.querySelector('label')?.textContent||'Damage';
+   lines.push('      '+label+': '+field.value.trim());
+  });
+  const effect=card.querySelector('.effect')?.value;
+  lines.push('      Effect: '+(effect&&effect!=='None'?effect:'None'));
+ };
+
+ const actionPair=host.querySelector('.baldActionPair');
+ const pairCards=host.querySelector('.baldPairCards');
+ if(actionPair&&pairCards){
+  const cards=[...pairCards.querySelectorAll(':scope > .entry > .attackCard')];
+  cards.forEach((card,index)=>{
+   const weapon=actionPair.querySelector('.baldWeapon'+(index+1))?.value||'Unspecified Weapon';
+   pushCard(card,index,'ATTACK '+(index+1)+' — '+weapon);
+   if(index<cards.length-1)lines.push('  --------------------------------');
+  });
+ }
+
+ const bonusPick=host.querySelector('.baldBonusPick');
+ const bonusCards=host.querySelector('.baldBonusCard');
+ if(bonusPick&&bonusCards){
+  const cards=[...bonusCards.querySelectorAll('.attackCard')];
+  cards.forEach((card,index)=>{
+   pushCard(card,index,'BONUS ATTACK — '+(bonusPick.value||'Unspecified Attack'));
+   if(index<cards.length-1)lines.push('  --------------------------------');
+  });
+ }
+
+ const reactionPick=host.querySelector('.baldReactionAttack');
+ const reactionCards=host.querySelector('.baldReactionCard');
+ if(reactionPick&&reactionCards){
+  [...reactionCards.querySelectorAll('.attackCard')].forEach((card,index)=>{
+   pushCard(card,index,'REACTION ATTACK — '+reactionPick.value);
+  });
+ }
+
+ if(!actionPair&&!bonusPick&&!reactionPick){
+  host.querySelectorAll('.attackCard').forEach((card,index)=>pushCard(card,index,null));
+ }
+
+ host.querySelectorAll('p.mechanicNote').forEach(note=>{
+  if(note.closest('.attackCard'))return;
+  if(note.textContent.trim())lines.push('  '+note.textContent.trim());
+ });
+ host.querySelectorAll('textarea.detailText').forEach(field=>{
+  if(field.value.trim())lines.push('  Details: '+field.value.trim());
+ });
+ host.querySelectorAll('input,select,textarea').forEach(field=>{
+  if(field.closest('.attackCard')||field.closest('.baldActionPair')||field.closest('.baldBonusCard')||field.closest('.baldReactionCard'))return;
+  if(field.matches('.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText'))return;
+  if(field.value?.trim()){
+   const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
+   lines.push('  '+label+': '+field.value.trim());
+  }
+ });
+ return lines;
+}
 function build(){
  const nl='\n';
  let s='THE CHRONICLES OF BALD LIL'+nl+'COMBAT TURN DECLARATION'+nl+'================================'+nl;
@@ -852,7 +931,7 @@ function build(){
   ];
   baldSteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
    s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
-   const lines=readPanel(step.panel);
+   const lines=readBaldPanel(step.panel);
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   });
  }else if(isMazzy){
