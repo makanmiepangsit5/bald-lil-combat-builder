@@ -51,7 +51,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 </div>
 <div class="section">
 <div class="row"><h3>Bonus Action</h3><label class="check"><input id="useBonus" type="checkbox"> Include</label></div>
-<div id="bonusBlock" class="hide"><label>Bonus Action Category</label><select id="bonusChoice"><option value="Attacks">Attacks</option><option value="Monk Feature">Monk Feature</option><option value="Magic">Magic</option><option value="Other">Other</option></select><div id="bonusDetail" style="margin-top:10px"></div><label class="check" style="margin-top:12px"><input type="checkbox" id="fleetStep"> Optional Fleet Step — use Step of the Wind immediately after this Bonus Action</label><div id="fleetDetail" class="hide" style="margin-top:8px"><label>Fleet Step details</label><input id="fleetNotes" placeholder="Optional movement / effect notes"><div id="fleetDashMovement"></div></div></div>
+<div id="bonusBlock" class="hide"><label>Bonus Action Category</label><select id="bonusChoice"><option value="Attacks">Attacks</option><option value="Monk Feature">Monk Feature</option><option value="Spells">Spells</option><option value="Other">Other</option></select><div id="bonusDetail" style="margin-top:10px"></div><label class="check" style="margin-top:12px"><input type="checkbox" id="fleetStep"> Optional Fleet Step — use Step of the Wind immediately after this Bonus Action</label><div id="fleetDetail" class="hide" style="margin-top:8px"><label>Fleet Step details</label><input id="fleetNotes" placeholder="Optional movement / effect notes"><div id="fleetDashMovement"></div></div></div>
 </div>
 <div class="section">
 <div class="row"><h3>Reaction</h3><label class="check"><input id="useReaction" type="checkbox"> Include</label></div>
@@ -469,14 +469,21 @@ function renderBaldAction(){
   host.innerHTML='<p class="mechanicNote">Action: Dash. Gain additional movement equal to your Speed for this turn. The route builder also supports mounting, dismounting, and standing up from Prone.</p>';
   mountDashBuilder(host,'actionDashMovement',50,'Dash',true);return
  }
- const checkNotes={
-  'Hide':'Make a Dexterity (Stealth) check: ___ +12.',
-  'Influence':'Choose one check: Charisma ___ (Deception −1, Intimidation −1, Performance −1, Persuasion +4) or Wisdom ___ (Animal Handling +4).',
-  'Search':'Choose one Wisdom check: ___ (Insight +9, Medicine +4, Perception +9, Survival +4).',
-  'Study':'Choose one Intelligence check: ___ (Arcana −1, History −1, Investigation −1, Nature −1, Religion +4).'
+ const skillGroups={
+  'Hide':{title:'Dexterity (Stealth) Check',skills:[['Stealth',12]]},
+  'Influence':{ability:true,groups:{'Charisma':[['Deception',-1],['Intimidation',-1],['Performance',-1],['Persuasion',4]],'Wisdom':[['Animal Handling',4]]}},
+  'Search':{title:'Wisdom Check',skills:[['Insight',9],['Medicine',4],['Perception',9],['Survival',4]]},
+  'Study':{title:'Intelligence Check',skills:[['Arcana',-1],['History',-1],['Investigation',-1],['Nature',-1],['Religion',4]]}
  };
- if(checkNotes[cat]){
-  host.innerHTML='<p class="mechanicNote">Action — '+cat+': '+checkNotes[cat]+'</p><label>Target / Details (if applicable)</label><textarea class="detailText" placeholder="Optional target, chosen skill, or details..."></textarea>';wireAttack(host);return;
+ if(skillGroups[cat]){
+  const config=skillGroups[cat];
+  const renderFields=skills=>skills.map(([name,mod])=>'<div class="grid" style="align-items:end;margin:8px 0"><div><label>'+name+' Check — d20</label><input class="skillCheckRoll" data-skill="'+name+'" data-mod="'+mod+'" type="number" min="1" max="20" placeholder="Enter d20 result"></div><div><label>Modifier</label><input value="'+(mod>=0?'+':'')+mod+'" disabled></div></div>').join('');
+  if(config.ability){
+   host.innerHTML='<label>Ability Check</label><select class="influenceAbility"><option value="Charisma">Charisma</option><option value="Wisdom">Wisdom</option></select><div class="influenceSkillFields" style="margin-top:10px">'+renderFields(config.groups.Charisma)+'</div>';
+   const ability=host.querySelector('.influenceAbility'),fields=host.querySelector('.influenceSkillFields');
+   ability.onchange=()=>{fields.innerHTML=renderFields(config.groups[ability.value]);wireAttack(host);update()};
+  }else host.innerHTML='<p class="mechanicNote">'+config.title+'</p>'+renderFields(config.skills);
+  wireAttack(host);return;
  }
  if(cat==='Stunning Strike'){
   host.innerHTML='<p class="mechanicNote"><strong>Stunning Strike</strong> — When you hit a creature with an Unarmed Strike or Monk weapon, you can spend 1 Focus Point to force it to make a Constitution saving throw (DC 17). On a failed save, the creature has the Stunned condition until the start of your next turn.</p><label>Target</label><input class="detailValue" placeholder="Creature hit"><label>Saving Throw Result</label><select class="detailValue"><option value="">Not rolled</option><option>Failed — Stunned</option><option>Succeeded</option></select><label>Notes</label><textarea class="detailText" placeholder="Optional details..."></textarea>';wireAttack(host);return;
@@ -511,7 +518,7 @@ function renderBaldBonus(){
    d.innerHTML=x;if(sel.value==='Step of the Wind'||sel.value==='Step of the Wind (Heightened)')mountDashBuilder(d,'bonusDashMovement',50,'Step of the Wind',true);wireAttack(d)
   };sel.onchange=()=>{draw();update()};draw();return
  }
- if(cat==='Magic'){host.innerHTML='<label>Spell</label><select class="baldBonusSpell"><option>Healing Word</option></select><div class="baldBonusSpellDetail"><p class="mechanicNote">Healing Word.</p><div><label>Target</label><input class="detailValue healTarget" placeholder="Creature name"></div><div><label>Heal</label><input class="detailValue healAmount" type="number" min="0" placeholder="HP"></div></div>';wireAttack(host);return}
+ if(cat==='Spells'){host.innerHTML='<label>Spell</label><select class="baldBonusSpell"><option>Healing Word</option></select><div class="baldBonusSpellDetail"><p class="mechanicNote">Healing Word.</p><div><label>Target</label><input class="detailValue healTarget" placeholder="Creature name"></div><div><label>Heal</label><input class="detailValue healAmount" type="number" min="0" placeholder="HP"></div></div>';wireAttack(host);return}
  host.innerHTML='<label>Other Bonus Action</label><textarea class="detailText" placeholder="Describe any Bonus Action, target, and effect..."></textarea>';wireAttack(host)
 }
 function renderBaldReaction(){
@@ -863,6 +870,14 @@ function readBaldPanel(id){
  }
 
  host.querySelectorAll('.dashMovementBuilder').forEach(builder=>{const summary=builder.querySelector('.dashSummary')?.textContent.trim();if(summary)lines.push('  '+summary)});
+ // Skill check results for Hide, Influence, Search, and Study.
+ const influenceAbility=host.querySelector('.influenceAbility')?.value;
+ if(influenceAbility)lines.push('  Ability Check: '+influenceAbility);
+ host.querySelectorAll('.skillCheckRoll').forEach(field=>{
+  const raw=field.value.trim();if(!raw)return;
+  const skill=field.dataset.skill||'Skill',mod=Number(field.dataset.mod)||0;
+  lines.push('  '+skill+' Check: '+raw+' '+(mod>=0?'+':'')+mod+' = '+(Number(raw)+mod));
+ });
  // Semantic output for Bald's healing and Deflect Attack controls.
  const healTarget=host.querySelector('.healTarget')?.value.trim();
  const healAmount=host.querySelector('.healAmount')?.value.trim();
@@ -883,7 +898,7 @@ function readBaldPanel(id){
  });
  host.querySelectorAll('input,select,textarea').forEach(field=>{
   if(field.closest('.attackCard')||field.closest('.baldActionPair')||field.closest('.baldBonusCard')||field.closest('.baldReactionCard'))return;
-  if(field.matches('.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.healTarget,.healAmount,.deflectReduction,.deflectTarget,.deflectDamage'))return;
+  if(field.matches('.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.healTarget,.healAmount,.deflectReduction,.deflectTarget,.deflectDamage,.skillCheckRoll,.influenceAbility'))return;
   if(field.value?.trim()){
    const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
    lines.push('  '+label+': '+field.value.trim());
