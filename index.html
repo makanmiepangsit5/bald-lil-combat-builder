@@ -966,6 +966,55 @@ function readMazzyPanel(id){
  }
  return lines;
 }
+function readJerbollahPanel(id){
+ const host=$(id),lines=[];
+ if(!host)return lines;
+ const section=id==='jerbollahActionDetail'?'ACTION ATTACK':id==='jerbollahBonusDetail'?'BONUS ACTION ATTACK':'REACTION ATTACK';
+ const weaponSelectors=['#jerbollahAttackChoice','#jerbollahBonusAttack','#jerbollahOpportunityAttackWeapon'];
+ const weaponSelect=weaponSelectors.map(selector=>host.querySelector(selector)).find(Boolean);
+ const weapon=weaponSelect?.value||'';
+ const cards=[...host.querySelectorAll('.attackCard')];
+ cards.forEach((card,index)=>{
+  const title=(card.querySelector('strong')?.textContent||weapon||'Attack '+(index+1)).trim();
+  lines.push('  '+section+(weapon?' — '+weapon.toUpperCase():'')+(cards.length>1?' — HIT '+(index+1):''));
+  lines.push('    '+title);
+  const target=card.querySelector('.attackTarget')?.value.trim()||host.querySelector('#jerbTarget')?.value.trim();
+  const roll=card.querySelector('.roll')?.value.trim();
+  const mod=card.querySelector('.mod')?.value.trim();
+  const outcome=card.querySelector('.outcome')?.value;
+  if(target)lines.push('      Target: '+target);
+  if(roll||mod){
+   const total=roll?Number(roll)+(Number(mod)||0):null;
+   lines.push('      Attack Roll: '+(roll||'—')+(mod?' '+mod:'')+(total!==null?' = '+total:''));
+  }
+  if(outcome)lines.push('      Roll State: '+outcome);
+  card.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim())lines.push('      '+note.textContent.trim())});
+  [...card.querySelectorAll('input[class^="damage"],select[class^="damage"]')].forEach(field=>{
+   if(field.value?.trim()){
+    const label=field.parentElement?.querySelector('label')?.textContent||'Damage';
+    lines.push('      '+label+': '+field.value.trim());
+   }
+  });
+  const effect=card.querySelector('.effect')?.value;
+  if(effect)lines.push('      Effect: '+(effect==='None'?'None':effect));
+  if(index<cards.length-1)lines.push('  --------------------------------');
+ });
+ host.querySelectorAll('p.mechanicNote').forEach(note=>{
+  if(note.closest('.attackCard'))return;
+  if(note.textContent.trim())lines.push('  '+note.textContent.trim());
+ });
+ host.querySelectorAll('textarea.detailText').forEach(field=>{if(field.value.trim())lines.push('  Details: '+field.value.trim())});
+ host.querySelectorAll('input,select,textarea').forEach(field=>{
+  if(field.closest('.attackCard'))return;
+  if(weaponSelectors.some(selector=>field.matches(selector)))return;
+  if(field.matches('.roll,.mod,[class^="damage"],.outcome,.effect,.detailText'))return;
+  if(field.value?.trim()){
+   const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
+   lines.push('  '+label+': '+field.value.trim());
+  }
+ });
+ return lines;
+}
 function build(){
  const nl='\n';
  let s='THE CHRONICLES OF BALD LIL'+nl+'COMBAT TURN DECLARATION'+nl+'================================'+nl;
@@ -1031,7 +1080,7 @@ function build(){
   ];
   jerbollahSteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
    s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
-   const lines=readPanel(step.panel);
+   const lines=readJerbollahPanel(step.panel);
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   });
  }else if(preset==='Bald Lil'){
