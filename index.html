@@ -1191,7 +1191,8 @@ function build(){
    if(step.name==='BONUS ACTION'&&$('fleetStep').checked){
     lines.push('  FLEET STEP — STEP OF THE WIND');
     if(val('fleetNotes'))lines.push('    Details: '+val('fleetNotes'));
-    // Movement routes are serialized once by movementReport() at the top of build().
+    const fleetRoute=$('fleetDashMovement')?.querySelector('.dashSummary')?.textContent.trim();
+    if(fleetRoute&&fleetRoute!=='Route not entered.')lines.push('    Fleet Step Movement: '+fleetRoute);
    }
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   });
