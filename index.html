@@ -511,7 +511,7 @@ function renderBaldBonus(){
    d.innerHTML=x;if(sel.value==='Step of the Wind'||sel.value==='Step of the Wind (Heightened)')mountDashBuilder(d,'bonusDashMovement',50,'Step of the Wind',true);wireAttack(d)
   };sel.onchange=()=>{draw();update()};draw();return
  }
- if(cat==='Spells'){host.innerHTML='<label>Spell</label><select class="baldBonusSpell"><option>Healing Word</option></select><div class="baldBonusSpellDetail"><p class="mechanicNote">Healing Word.</p><label>Target</label><input class="detailValue" placeholder="Creature name"><label>HP healed</label><input class="detailValue" placeholder="HP"></div>';wireAttack(host);return}
+ if(cat==='Spells'){host.innerHTML='<label>Spell</label><select class="baldBonusSpell"><option>Healing Word</option></select><div class="baldBonusSpellDetail"><p class="mechanicNote">Healing Word.</p><div><label>Target</label><input class="detailValue healTarget" placeholder="Creature name"></div><div><label>Heal</label><input class="detailValue healAmount" type="number" min="0" placeholder="HP"></div></div>';wireAttack(host);return}
  host.innerHTML='<label>Other Bonus Action</label><textarea class="detailText" placeholder="Describe any Bonus Action, target, and effect..."></textarea>';wireAttack(host)
 }
 function renderBaldReaction(){
@@ -523,7 +523,7 @@ function renderBaldReaction(){
  if(cat==='Monk Feature'){
   host.innerHTML='<label>Monk Feature</label><select class="baldReactionFeature">'+baldReactionFeatureOptions.map(x=>'<option>'+x+'</option>').join('')+'</select><div class="baldReactionFeatureDetail"></div>';
   const sel=host.querySelector('.baldReactionFeature'),d=host.querySelector('.baldReactionFeatureDetail');
-  const draw=()=>{d.innerHTML=sel.value==='Deflect Attack: Redirect Attack'?'<p class="mechanicNote">Deflect Attack (including Energy): reduce the attack’s total damage by the entered amount for all damage types. If reduced to 0, redirect the attack toward a creature you can see within the permitted range; the redirected target makes a DEX save DC 17.</p><label>Damage reduction (all damage)</label><input class="detailValue" type="number" min="0" placeholder="Reduction amount"><label>Redirected attack target</label><input class="detailValue" placeholder="Target"><label>Redirected damage</label><input class="detailValue" type="number" min="0" placeholder="Damage"><label>Typical Damage Type</label><select class="detailValue"><option value="">Select damage type</option><option>Acid</option><option>Bludgeoning</option><option>Cold</option><option>Fire</option><option>Force</option><option>Lightning</option><option>Necrotic</option><option>Piercing</option><option>Poison</option><option>Psychic</option><option>Radiant</option><option>Slashing</option><option>Thunder</option></select>':'<p class="mechanicNote">Slow Fall: reduce falling damage by the amount granted by the feature.</p><label>Falling damage reduced</label><input class="detailValue" type="number" value="65" placeholder="Damage reduced">';wireAttack(d)};sel.onchange=()=>{draw();update()};draw();return
+  const draw=()=>{d.innerHTML=sel.value==='Deflect Attack: Redirect Attack'?'<p class="mechanicNote">Deflect Attack (including Energy): reduce the attack’s total damage by the entered amount for all damage types. If reduced to 0, redirect the attack toward a creature you can see within the permitted range; the redirected target makes a DEX save DC 17.</p><div><label>Damage Reduction (all damage)</label><input class="detailValue deflectReduction" type="number" min="0" placeholder="Reduction amount"></div><div><label>Redirected Attack Target</label><input class="detailValue deflectTarget" placeholder="Target"></div><div><label>Redirected Damage of the same type dealt by the attack</label><input class="detailValue deflectDamage" type="number" min="0" placeholder="Damage"></div>':'<p class="mechanicNote">Slow Fall: reduce falling damage by the amount granted by the feature.</p><label>Falling damage reduced</label><input class="detailValue" type="number" value="65" placeholder="Damage reduced">';wireAttack(d)};sel.onchange=()=>{draw();update()};draw();return
  }
  host.innerHTML='<label>Other Reaction</label><textarea class="detailText" placeholder="Describe the Reaction..."></textarea>';wireAttack(host)
 }
@@ -863,6 +863,17 @@ function readBaldPanel(id){
  }
 
  host.querySelectorAll('.dashMovementBuilder').forEach(builder=>{const summary=builder.querySelector('.dashSummary')?.textContent.trim();if(summary)lines.push('  '+summary)});
+ // Semantic output for Bald's healing and Deflect Attack controls.
+ const healTarget=host.querySelector('.healTarget')?.value.trim();
+ const healAmount=host.querySelector('.healAmount')?.value.trim();
+ if(healTarget)lines.push('  Target: '+healTarget);
+ if(healAmount)lines.push('  Heal: '+healAmount+' HP');
+ const reduction=host.querySelector('.deflectReduction')?.value.trim();
+ const redirectTarget=host.querySelector('.deflectTarget')?.value.trim();
+ const redirectDamage=host.querySelector('.deflectDamage')?.value.trim();
+ if(reduction)lines.push('  Damage Reduction (all damage): '+reduction);
+ if(redirectTarget)lines.push('  Redirected Attack Target: '+redirectTarget);
+ if(redirectDamage)lines.push('  Redirected Damage (same type as the attack): '+redirectDamage);
  host.querySelectorAll('p.mechanicNote').forEach(note=>{
   if(note.closest('.attackCard'))return;
   if(note.textContent.trim())lines.push('  '+note.textContent.trim());
@@ -872,7 +883,7 @@ function readBaldPanel(id){
  });
  host.querySelectorAll('input,select,textarea').forEach(field=>{
   if(field.closest('.attackCard')||field.closest('.baldActionPair')||field.closest('.baldBonusCard')||field.closest('.baldReactionCard'))return;
-  if(field.matches('.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText'))return;
+  if(field.matches('.baldWeapon1,.baldWeapon2,.baldBonusPick,.baldReactionAttack,.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.healTarget,.healAmount,.deflectReduction,.deflectTarget,.deflectDamage'))return;
   if(field.value?.trim()){
    const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
    lines.push('  '+label+': '+field.value.trim());
@@ -1177,6 +1188,12 @@ function build(){
   baldSteps.filter(x=>x.enabled).sort((a,b)=>a.order-b.order||a.key-b.key).forEach(step=>{
    s+='EXECUTION ORDER '+step.order+' — '+step.name+nl+'--------------------------------'+nl+'Category: '+step.category+nl;
    const lines=readBaldPanel(step.panel);
+   if(step.name==='BONUS ACTION'&&$('fleetStep').checked){
+    lines.push('  FLEET STEP — STEP OF THE WIND');
+    if(val('fleetNotes'))lines.push('    Details: '+val('fleetNotes'));
+    const fleetLines=readBaldPanel('fleetDashMovement');
+    if(fleetLines.length)lines.push(...fleetLines);
+   }
    s+=(lines.length?lines.join(nl):'  No additional details entered')+nl+nl;
   });
  }else if(isMazzy){
