@@ -51,7 +51,7 @@ input,select,textarea{width:100%;background:var(--input);border:1px solid #50445
 </div>
 <div class="section">
 <div class="row"><h3>Bonus Action</h3><label class="check"><input id="useBonus" type="checkbox"> Include</label></div>
-<div id="bonusBlock" class="hide"><label>Bonus Action Category</label><select id="bonusChoice"><option value="Attacks">Attacks</option><option value="Monk Feature">Monk Feature</option><option value="Spells">Spells</option><option value="Other">Other</option></select><div id="bonusDetail" style="margin-top:10px"></div><label class="check" style="margin-top:12px"><input type="checkbox" id="fleetStep"> Optional Fleet Step — use Step of the Wind immediately after this Bonus Action</label><div id="fleetDetail" class="hide" style="margin-top:8px"><label>Fleet Step details</label><input id="fleetNotes" placeholder="Optional movement / effect notes"><div id="fleetDashMovement"></div></div></div>
+<div id="bonusBlock" class="hide"><label>Bonus Action Category</label><select id="bonusChoice"><option value="Attacks">Attacks</option><option value="Monk Feature">Monk Feature</option><option value="Magic">Magic</option><option value="Other">Other</option></select><div id="bonusDetail" style="margin-top:10px"></div><label class="check" style="margin-top:12px"><input type="checkbox" id="fleetStep"> Optional Fleet Step — use Step of the Wind immediately after this Bonus Action</label><div id="fleetDetail" class="hide" style="margin-top:8px"><label>Fleet Step details</label><input id="fleetNotes" placeholder="Optional movement / effect notes"><div id="fleetDashMovement"></div></div></div>
 </div>
 <div class="section">
 <div class="row"><h3>Reaction</h3><label class="check"><input id="useReaction" type="checkbox"> Include</label></div>
@@ -511,7 +511,7 @@ function renderBaldBonus(){
    d.innerHTML=x;if(sel.value==='Step of the Wind'||sel.value==='Step of the Wind (Heightened)')mountDashBuilder(d,'bonusDashMovement',50,'Step of the Wind',true);wireAttack(d)
   };sel.onchange=()=>{draw();update()};draw();return
  }
- if(cat==='Spells'){host.innerHTML='<label>Spell</label><select class="baldBonusSpell"><option>Healing Word</option></select><div class="baldBonusSpellDetail"><p class="mechanicNote">Healing Word.</p><div><label>Target</label><input class="detailValue healTarget" placeholder="Creature name"></div><div><label>Heal</label><input class="detailValue healAmount" type="number" min="0" placeholder="HP"></div></div>';wireAttack(host);return}
+ if(cat==='Magic'){host.innerHTML='<label>Spell</label><select class="baldBonusSpell"><option>Healing Word</option></select><div class="baldBonusSpellDetail"><p class="mechanicNote">Healing Word.</p><div><label>Target</label><input class="detailValue healTarget" placeholder="Creature name"></div><div><label>Heal</label><input class="detailValue healAmount" type="number" min="0" placeholder="HP"></div></div>';wireAttack(host);return}
  host.innerHTML='<label>Other Bonus Action</label><textarea class="detailText" placeholder="Describe any Bonus Action, target, and effect..."></textarea>';wireAttack(host)
 }
 function renderBaldReaction(){
