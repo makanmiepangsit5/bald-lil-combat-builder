@@ -1062,7 +1062,7 @@ function readMazzyPanel(id){
    if(index<slots.length-1)lines.push('  --------------------------------');
   });
  }else{
-  host.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim()){let description=note.textContent.trim();const fireInput=note.querySelector('.mazzySearingInlineDamage');if(fireInput)description=description.replace(/takes an extra\\s*Fire damage/i,'takes an extra '+(fireInput.value.trim()||'___')+' Fire damage');lines.push('  '+description)}});
+  host.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim()){let description=note.textContent.trim();const fireInput=note.querySelector('.mazzySearingInlineDamage');if(fireInput)description=description.replace(/takes an extra\s*Fire damage/i,'takes an extra '+(fireInput.value.trim()||'___')+' Fire damage');lines.push('  '+description)}});
   host.querySelectorAll('textarea.detailText').forEach(field=>{if(field.value.trim())lines.push('  Details: '+field.value.trim())});
   host.querySelectorAll('input,select,textarea').forEach(field=>{
    if(field.matches('.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.mazzySkillCheckSkill,.mazzySkillCheckRoll,.mazzyInfluenceAbility,#mazzyCommandChoice,.mazzyCondition,.mazzySearingInlineDamage'))return;
