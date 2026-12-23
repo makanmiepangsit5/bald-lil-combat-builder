@@ -458,8 +458,29 @@ function renderIarnoSkillCheck(host,category){
 function renderIarnoAction(){
  const host=$('iarnoActionDetail'),cat=val('iarnoActionCategory');host.innerHTML='';
  if(cat==='Attacks'){
-  host.innerHTML='<label>Attack</label><select id="iarnoAttackChoice"><option>Unarmed Strike</option><option>Dagger</option></select><div id="iarnoAttackCard"></div>';
-  const sel=$('iarnoAttackChoice'),draw=()=>{iarnoCard($('iarnoAttackCard'),sel.value,iarnoProfiles[sel.value]);update()};sel.onchange=draw;draw();return;
+  host.innerHTML='<label>Attack</label><select id="iarnoAttackChoice"><option>Unarmed Strike</option><option>Dagger</option><option>Ring of the Ram</option></select><div id="iarnoAttackCard"></div>';
+  const sel=$('iarnoAttackChoice'),card=$('iarnoAttackCard'),draw=()=>{
+   if(sel.value==='Ring of the Ram'){
+    const magicField=(label,key,placeholder='')=>'<div class="iarnoMagicField" data-prompt-label="'+label+'"><label>'+label+'</label><input class="'+key+'" placeholder="'+placeholder+'"></div>';
+    card.innerHTML=
+     '<p class="mechanicNote">Ring of the Ram — choose one of the following modes. The ring makes a ranged spell attack with +7, or a Strength check with +5 per charge spent, as applicable.</p>'+
+     '<div class="iarnoMagicField" data-prompt-label="Mode"><label>Mode</label><select class="iarnoRamMode"><option value="Mode 1 — Ranged Spell Attack">Mode 1 — Ranged Spell Attack</option><option value="Mode 2 — Break Object">Mode 2 — Break Object</option></select></div>'+
+     '<div class="iarnoRamModeOne">'+magicField('Target Creature (within 60 ft, visible)','iarnoRamTarget','Creature')+
+     magicField('Charges Expended (1–3)','iarnoRamCharges','Number of charges')+
+     magicField('Attack Roll (d20; add +7)','iarnoRamAttackRoll','d20 result')+
+     '<p class="mechanicNote">On a hit: 2d10 Force damage per charge expended; push the target 5 ft away per charge expended.</p>'+
+     magicField('Total Force Damage','iarnoRamDamage','Total damage rolled')+
+     magicField('Total Push Distance (ft)','iarnoRamPush','Distance pushed')+'</div>'+
+     '<div class="iarnoRamModeTwo hide">'+magicField('Target Nonmagical Object (within 60 ft, visible; not worn or carried)','iarnoRamObject','Object')+
+     magicField('Charges Expended (1–3)','iarnoRamObjectCharges','Number of charges')+
+     magicField('Strength Check (d20; add +5 per charge)','iarnoRamStrengthRoll','d20 result')+'</div>';
+    const mode=card.querySelector('.iarnoRamMode'),one=card.querySelector('.iarnoRamModeOne'),two=card.querySelector('.iarnoRamModeTwo');
+    const toggle=()=>{const first=mode.value.startsWith('Mode 1');one.classList.toggle('hide',!first);two.classList.toggle('hide',first);update()};
+    mode.onchange=toggle;toggle();
+    card.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListener('input',update));
+   }else{iarnoCard(card,sel.value,iarnoProfiles[sel.value])}
+   update()
+  };sel.onchange=draw;draw();return;
  }
  if(cat==='Dash'){
   host.innerHTML='<p class="mechanicNote">Dash: gain extra movement equal to Iarno’s Speed for this turn. Iarno’s default Speed is 30 ft; the Movement Builder starts with 30 ft of additional movement.</p>';
@@ -481,7 +502,7 @@ function renderIarnoAction(){
  if(actionNotes[cat]){
   host.innerHTML='<p class="mechanicNote">Action — '+cat+': '+actionNotes[cat]+'</p><label>Details / target / trigger (if applicable)</label><textarea class="detailText" placeholder="Optional details..."></textarea>';wireAttack(host);return;
  }
- host.innerHTML='<label>Magic</label><select id="iarnoSpellChoice">'+['Acid Splash','Fire Bolt','Frostbite','Poison Spray','Chromatic Orb','Faeri Fire','Magic Missile','Scorching Ray','Haste','Fly','Fireball','Ice Storm','Cone of Cold','Chain Lightning','Circle of Death','Summon Dragon','Ring of the Ram'].map(x=>'<option>'+x+'</option>').join('')+'</select><div id="iarnoSpellDetail"></div>';
+ host.innerHTML='<label>Magic</label><select id="iarnoSpellChoice">'+['Acid Splash','Fire Bolt','Frostbite','Poison Spray','Chromatic Orb','Faeri Fire','Magic Missile','Scorching Ray','Haste','Fly','Fireball','Ice Storm','Cone of Cold','Chain Lightning','Circle of Death' ,'Summon Dragon'].map(x=>'<option>'+x+'</option>').join('')+'</select><div id="iarnoSpellDetail"></div>';
  const sel=$('iarnoSpellChoice'),d=$('iarnoSpellDetail');
  const magicField=(label,key,placeholder='')=>'<div class="iarnoMagicField" data-prompt-label="'+label+'"><label>'+label+'</label><input class="'+key+'" placeholder="'+placeholder+'"></div>';
  const draw=()=>{let x='';
@@ -501,25 +522,7 @@ function renderIarnoAction(){
  if(sel.value==='Chain Lightning')x=magicField('Targets (max 3)','iarnoTarget')+'<p class="mechanicNote">DEX save DC 18 or take Lightning damage.</p>'+magicField('Lightning Damage','iarnoDamage','Damage');
  if(sel.value==='Circle of Death')x=magicField('Targets (60-ft radius)','iarnoTarget')+'<p class="mechanicNote">CON save DC 18 or take Necrotic damage.</p>'+magicField('Necrotic Damage','iarnoDamage','Damage');
  if(sel.value==='Summon Dragon')x=magicField('Summoned Dragon / details','iarnoTarget','Name, location, duration, notes');
- if(sel.value==='Ring of the Ram')x=
-  '<p class="mechanicNote">Ring of the Ram: 3 charges; regains 1d3 expended charges daily at dawn. Choose one mode. The ring can expend 1–3 charges per use.</p>'+
-  '<div class="iarnoMagicField" data-prompt-label="Mode"><label>Mode</label><select class="iarnoRamMode"><option value="Attack">Ranged Spell Attack</option><option value="Break Object">Break Object</option></select></div>'+
-  magicField('Charges Spent (1–3)','iarnoRamCharges','1 to 3')+
-  magicField('Remaining Charges (0–3)','iarnoRamRemaining','Current charges')+
-  '<div class="iarnoRamAttackFields">'+magicField('Target Creature (within 60 ft, visible)','iarnoRamTarget','Creature')+
-  magicField('Attack Roll (d20)','iarnoRamAttackRoll','d20 result')+
-  '<p class="mechanicNote">Ranged spell attack: +7. On a hit, the target takes 2d10 Force damage per charge spent and is pushed 5 ft away per charge spent.</p>'+
-  magicField('Total Force Damage','iarnoRamDamage','Total damage rolled')+
-  '</div><div class="iarnoRamObjectFields hide">'+
-  magicField('Target Nonmagical Object (within 60 ft, visible; not worn or carried)','iarnoRamObject','Object')+
-  magicField('Strength Check (d20)','iarnoRamStrengthRoll','d20 result')+
-  '<p class="mechanicNote">The ring makes a Strength check with a +5 bonus for each charge spent.</p></div>';
  d.innerHTML=x;
- if(sel.value==='Ring of the Ram'){
-  const mode=d.querySelector('.iarnoRamMode'),attackFields=d.querySelector('.iarnoRamAttackFields'),objectFields=d.querySelector('.iarnoRamObjectFields');
-  const drawRamMode=()=>{const attack=mode.value==='Attack';attackFields.classList.toggle('hide',!attack);objectFields.classList.toggle('hide',attack);update()};
-  mode.onchange=drawRamMode;drawRamMode();
- }
  if(sel.value==='Scorching Ray'){
   const rayProfile={...iarnoProfiles['Scorching Ray'],targetField:true,hideEffect:true};
   const drawRays=()=>{
