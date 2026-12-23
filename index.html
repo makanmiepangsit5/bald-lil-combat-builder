@@ -119,9 +119,9 @@ const lumerActionOptions=['Dagger','Dagger of Venom','Dragon Slayer Shortsword',
 const lumerReactionOptions=['Unarmed Strike','Dagger of Venom','Dagger','Dragon Slayer Shortsword','Rapier of Stealing','Scimitar'];
 const mazzyProfiles={
 'Unarmed Strike':{mod:'+9',fixed:['5'],effect:['None']},
-'Giant Slayer Greatsword':{mod:'+10',baseTypes:['Slashing','Radiant'],extraDamage:true,range:'Melee',effect:['Graze — on a miss, deal 5 Slashing / Radiant']},
-'Javelin (30/120)':{mod:'+9',baseTypes:['Piercing','Radiant'],extraDamage:true,range:'30/120 ft.',effect:['None']},
-'Longsword':{mod:'+9',baseTypes:['Slashing','Radiant'],extraDamage:true,effect:['Sap — target details']}
+'Giant Slayer Greatsword':{mod:'+10',modifiers:['+10','+14','+15'],baseTypes:['Slashing','Radiant'],extraDamage:true,range:'Melee',effect:['Graze — on a miss, deal 5 Slashing / Radiant']},
+'Javelin (30/120)':{mod:'+9',modifiers:['+9','+13','+14'],baseTypes:['Piercing','Radiant'],extraDamage:true,range:'30/120 ft.',effect:['None']},
+'Longsword':{mod:'+9',modifiers:['+9','+13','+14'],baseTypes:['Slashing','Radiant'],extraDamage:true,effect:['Sap — target details']}
 };
 const mazzyActionOptions=['Unarmed Strike','Giant Slayer Greatsword','Javelin (30/120)','Longsword'];
 
@@ -135,7 +135,7 @@ function mazzyAttackCard(title,profile,index,hitLabel='Hit'){
   : mazzyDamage('Base Damage Type','weaponType0',profile.baseTypes,profile.baseTypes[0])+mazzyField('Base Damage','damage0','Dice / amount')+(profile.extraDamage?mazzyDamage('Additional Damage Type','weaponType1',['Radiant'],'Radiant')+mazzyField('Additional Damage','damage1','Optional dice / amount'):'');
  const range=profile.range?'<p class="mechanicNote">Range: '+profile.range+'</p>':'';
  const effect='<div style="margin-top:8px"><label>Effect</label><select class="effect">'+profile.effect.map(x=>'<option>'+x+'</option>').join('')+'</select></div>';
- return '<div class="entry attackCard"><div class="row"><strong>'+title+' — '+hitLabel+' '+(index+1)+'</strong><span class="muted">Attack Modifier '+profile.mod+'</span></div>'+target+'<div class="grid3">'+mazzyField('Attack Roll (d20)','roll','Enter d20 result')+'<div><label>Fixed Modifier</label><input class="mod" value="'+profile.mod+'" readonly aria-readonly="true"></div><div><label>Roll State</label><select class="outcome"><option value="">Not specified</option><option>Normal</option><option>Advantage</option><option>Disadvantage</option><option>Critical Hit</option><option>Critical Miss</option></select></div></div>'+range+'<div class="grid" style="margin-top:8px">'+damage+'</div>'+effect+'</div>';
+ return '<div class="entry attackCard"><div class="row"><strong>'+title+' — '+hitLabel+' '+(index+1)+'</strong><span class="muted">Attack Modifier '+profile.mod+'</span></div>'+target+'<div class="grid3">'+mazzyField('Attack Roll (d20)','roll','Enter d20 result')+'<div><label>Fixed Modifier</label><select class="mod">'+(profile.modifiers||[profile.mod]).map(value=>'<option'+(value===profile.mod?' selected':'')+' value="'+value+'">'+value+'</option>').join('')+'</select></div><div><label>Roll State</label><select class="outcome"><option value="">Not specified</option><option>Normal</option><option>Advantage</option><option>Disadvantage</option><option>Critical Hit</option><option>Critical Miss</option></select></div></div>'+range+'<div class="grid" style="margin-top:8px">'+damage+'</div>'+effect+'</div>';
 }
 function renderMazzyAttackSlots(host,reaction=false){
  const count=reaction?1:2,selectPrefix=reaction?'mazzyReactionWeapon':'mazzyActionWeapon',cardPrefix=reaction?'mazzyReactionCard':'mazzyActionCard';
