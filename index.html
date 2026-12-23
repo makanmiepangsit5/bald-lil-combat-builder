@@ -396,16 +396,18 @@ function renderJerbollahBonus(){
  if(cat==='Attacks'){host.innerHTML='<label>Bonus Attack</label><select id="jerbollahBonusAttack"><option>Dagger</option></select><div id="jerbollahBonusAttackCard"></div>';const sel=$('jerbollahBonusAttack');jerbollahCard($('jerbollahBonusAttackCard'),sel.value,jerbollahAttackProfiles[sel.value]);return}
  if(cat==='Other'){host.innerHTML='<label>Other Bonus Action — description / target</label><textarea class="detailText" placeholder="Describe the Bonus Action and any target or effect..."></textarea>';wireAttack(host);return}
  host.innerHTML='<label>Magic</label><select id="jerbollahBonusMagic"><option>Healing Word</option><option>Shield of Faith</option><option>Lesser Restoration</option><option>Mass Healing Word</option><option>Spiritual Weapon</option></select><div id="jerbollahBonusMagicDetail"></div>';
- const sel=$('jerbollahBonusMagic'),d=$('jerbollahBonusMagicDetail'),field=(l,k,p='')=>'<label>'+l+'</label><input class="'+k+'" placeholder="'+p+'">';
+ const sel=$('jerbollahBonusMagic'),d=$('jerbollahBonusMagicDetail');
+ const field=(label,key,placeholder='')=>'<div class="jerbMagicField" data-prompt-label="'+label+'"><label>'+label+'</label><input class="'+key+'" placeholder="'+placeholder+'"></div>';
  const draw=()=>{let x='';
-  if(sel.value==='Healing Word')x=field('Target','jerbTarget')+field('Healing HP','jerbHeal','HP');
-  if(sel.value==='Shield of Faith')x=field('Target','jerbTarget')+'<p>Target gains +2 AC.</p>';
-  if(sel.value==='Lesser Restoration')x=field('Target','jerbTarget')+'<p>End one condition: Blinded, Deafened, Paralyzed, or Poisoned.</p><label>Condition ended</label><select class="jerbCondition"><option>Blinded</option><option>Deafened</option><option>Paralyzed</option><option>Poisoned</option></select>';
-  if(sel.value==='Mass Healing Word')x=field('Targets (max 6, within 60-ft radius)','jerbTarget','Creature names')+field('Healing HP per target','jerbHeal','HP');
+  if(sel.value==='Healing Word')x=field('Target','jerbMagicTarget','Creature name')+field('Heal','jerbMagicHeal','HP');
+  if(sel.value==='Shield of Faith')x=field('Target','jerbMagicTarget','Creature name')+'<p class="mechanicNote">Shield of Faith: Target gains +2 AC.</p>';
+  if(sel.value==='Lesser Restoration')x=field('Target','jerbMagicTarget','Creature name')+'<p class="mechanicNote">Lesser Restoration: End one condition affecting the target: Blinded, Deafened, Paralyzed, or Poisoned.</p><div class="jerbMagicField" data-prompt-label="Condition ended"><label>Condition ended</label><select class="jerbCondition"><option>Blinded</option><option>Deafened</option><option>Paralyzed</option><option>Poisoned</option></select></div>';
+  if(sel.value==='Mass Healing Word')x=field('Targets (max 6, within 60-ft radius)','jerbMagicTargets','Creature names')+field('Heal','jerbMagicHeal','HP per target');
   if(sel.value==='Spiritual Weapon')x=attackCard('Spiritual Weapon',jerbollahAttackProfiles['Spiritual Weapon'],0);
   d.innerHTML=x;wireAttack(d)
  };sel.onchange=()=>{draw();update()};draw()
 }
+
 function renderJerbollahReaction(){
  const host=$('jerbollahReactionDetail');host.innerHTML='';
  if(val('jerbollahReactionChoice')==='Other'){host.innerHTML='<label>Other Reaction — description / trigger</label><textarea class="detailText" placeholder="Describe the Reaction, its trigger, and its effect..."></textarea>';wireAttack(host);return}
