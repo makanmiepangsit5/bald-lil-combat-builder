@@ -373,20 +373,22 @@ function renderJerbollahAction(){
  }
  if(cat==='Magic'){
   host.innerHTML='<label>Magic</label><select id="jerbollahActionMagic"><option>Guiding Bolt</option><option>Sacred Flame</option><option>Cure Wounds</option><option>Bless</option><option>Hold Person</option><option>Spirit Guardians</option><option>Guardian of Faith</option><option>Mass Cure Wounds</option><option>Sun Beam</option></select><div id="jerbollahMagicDetail"></div>';
-  const sel=$('jerbollahActionMagic'),d=$('jerbollahMagicDetail'),field=(l,k,p='')=>'<label>'+l+'</label><input class="'+k+'" placeholder="'+p+'">';
+  const sel=$('jerbollahActionMagic'),d=$('jerbollahMagicDetail');
+  const field=(label,key,placeholder='')=>'<div class="jerbMagicField" data-prompt-label="'+label+'"><label>'+label+'</label><input class="'+key+'" placeholder="'+placeholder+'"></div>';
   const draw=()=>{let x='';
    if(sel.value==='Guiding Bolt')x=attackCard('Guiding Bolt',jerbollahAttackProfiles['Guiding Bolt'],0);
-   if(sel.value==='Sacred Flame')x='<p>DEX save DC 17.</p>'+field('Target','jerbTarget')+field('Radiant Damage','jerbDamage','Damage');
-   if(sel.value==='Cure Wounds')x=field('Target','jerbTarget')+field('Healing HP','jerbHeal','HP');
-   if(sel.value==='Bless')x=field('Targets','jerbTarget','Creature names')+'<p>Target gains +1d4 to attack rolls or saving throws.</p>';
-   if(sel.value==='Hold Person')x=field('Target (Humanoid)','jerbTarget')+'<p>WIS save DC 17 or Paralyzed for 1 minute.</p>';
-   if(sel.value==='Spirit Guardians')x='<p>15-ft radius centered on Jerbollah. Whenever the Emanation enters a creature’s space and whenever a creature enters the Emanation or ends its turn there, the creature must make WIS save DC 17 or take Radiant damage and have Speed halved.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
-   if(sel.value==='Guardian of Faith')x='<p>Summon a Large spectral guardian within 30 ft. An enemy entering a space within 10 ft of it for the first time on a turn, or starting its turn there, makes a DEX save DC 17. Failed save: 20 Radiant damage; success: half damage. Guardian vanishes after dealing 60 total damage.</p>'+field('Guardian location / targets','jerbTarget','Notes');
-   if(sel.value==='Mass Cure Wounds')x=field('Targets (max 6, within 30-ft radius)','jerbTarget','Creature names')+field('Healing HP per target','jerbHeal','HP');
-   if(sel.value==='Sun Beam')x='<p>CON save DC 17 or take Radiant damage and become Blinded for 1 minute.</p>'+field('Targets','jerbTarget','Creature names')+field('Radiant Damage','jerbDamage','Damage');
+   if(sel.value==='Sacred Flame')x='<p class="mechanicNote">Sacred Flame: The target must make a Dexterity saving throw (DEX save DC 17). On a failed save, it takes the entered Radiant damage.</p>'+field('Target','jerbMagicTarget','Creature name')+field('Radiant Damage','jerbMagicDamage','Damage');
+   if(sel.value==='Cure Wounds')x=field('Target','jerbMagicTarget','Creature name')+field('Heal','jerbMagicHeal','HP');
+   if(sel.value==='Bless')x=field('Targets','jerbMagicTargets','Creature names')+'<p class="mechanicNote">Bless: Target gains +1d4 to attack rolls or saving throws.</p>';
+   if(sel.value==='Hold Person')x=field('Target (Humanoid)','jerbMagicTarget','Creature name')+'<p class="mechanicNote">Hold Person: WIS save DC 17 or Paralyzed for 1 minute.</p>';
+   if(sel.value==='Spirit Guardians')x='<p class="mechanicNote">Spirit Guardians: 15-ft radius centered on Jerbollah. Whenever the Emanation enters a creature\'s space and whenever a creature enters the Emanation or ends its turn there, the creature must make WIS save DC 17 or take Radiant damage and have Speed halved.</p>';
+   if(sel.value==='Guardian of Faith')x='<p class="mechanicNote">Guardian of Faith: Summon a Large spectral guardian within 30 ft. An enemy entering a space within 10 ft of it for the first time on a turn, or starting its turn there, makes a DEX save DC 17. Failed save: 20 Radiant damage; success: half damage. Guardian vanishes after dealing 60 total damage.</p>'+field('Guardian Location','jerbMagicLocation','Location / notes');
+   if(sel.value==='Mass Cure Wounds')x=field('Targets (max 6, within 30-ft radius)','jerbMagicTargets','Creature names')+field('Heal','jerbMagicHeal','HP per target');
+   if(sel.value==='Sun Beam')x='<p class="mechanicNote">Sun Beam: CON save DC 17 or take Radiant damage and become Blinded for 1 minute.</p>'+field('Targets','jerbMagicTargets','Creature names')+field('Radiant Damage','jerbMagicDamage','Damage');
    d.innerHTML=x;wireAttack(d)
   };sel.onchange=()=>{draw();update()};draw();return;
  }
+
  host.innerHTML='<label>Action details</label><textarea class="detailText" placeholder="Describe the Action..."></textarea>';wireAttack(host)
 }
 function renderJerbollahBonus(){
@@ -1202,6 +1204,13 @@ function readJerbollahPanel(id){
   const total=roll==='___'?'':' = '+(Number(roll)+modifier);
   lines.push('  '+ability+' ('+skill+') Check: '+roll+' '+(modifier>=0?'+':'')+modifier+total);
  }
+ host.querySelectorAll('.jerbMagicField').forEach(group=>{
+  const field=group.querySelector('input,select,textarea');
+  if(!field)return;
+  const label=group.dataset.promptLabel||group.querySelector('label')?.textContent.trim()||'Detail';
+  const value=(field.value||'').trim()||'___';
+  lines.push('  '+label+': '+value);
+ });
  host.querySelectorAll('.jerbPromptField').forEach(group=>{
   const field=group.querySelector('input,select,textarea');
   if(!field)return;
@@ -1215,7 +1224,7 @@ function readJerbollahPanel(id){
  });
  host.querySelectorAll('textarea.detailText').forEach(field=>{if(field.value.trim())lines.push('  Details: '+field.value.trim())});
  host.querySelectorAll('input,select,textarea').forEach(field=>{
-  if(field.closest('.attackCard')||field.closest('.jerbPromptField')||field.closest('.jerbollahSkillCheckPanel')||field.classList.contains('jerbollahSkillAbility'))return;
+  if(field.closest('.attackCard')||field.closest('.jerbPromptField')||field.closest('.jerbMagicField')||field.closest('.jerbollahSkillCheckPanel')||field.classList.contains('jerbollahSkillAbility'))return;
   if(weaponSelectors.some(selector=>field.matches(selector)))return;
   if(field.matches('.roll,.mod,[class^="damage"],.outcome,.effect,.detailText'))return;
   if(field.value?.trim()){
