@@ -493,13 +493,13 @@ function renderIarnoAction(){
  if(sel.value==='Faeri Fire')x=magicField('Targets / area','iarnoTarget')+'<p class="mechanicNote">DEX save DC 18 or shed Dim Light in a 10-ft radius and cannot benefit from the Invisible condition.</p>';
  if(sel.value==='Magic Missile')x=magicField('Target(s) / dart allocation','iarnoTarget')+magicField('Force Damage','iarnoDamage','Damage');
  if(sel.value==='Scorching Ray')x='<label>Number of Targets / Rays</label><select id="iarnoScorchingRayTargetCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><p class="mechanicNote">Make a separate ranged spell attack for each ray. Each ray can target a creature and requires its own attack roll and Fire damage.</p><div class="iarnoScorchingRayCards"></div>';
- if(sel.value==='Haste')x=magicField('Target','iarnoTarget')+'<p>Target gains double Speed, +2 AC, Advantage on Dexterity saving throws, and an additional action on each of its turns.</p>';
- if(sel.value==='Fly')x=magicField('Target','iarnoTarget')+'<p>Target gains Fly Speed 60 ft.</p>';
- if(sel.value==='Fireball')x=magicField('Targets (20-ft radius)','iarnoTarget')+'<p>DEX save DC 18 or take Fire damage.</p>'+magicField('Fire Damage','iarnoDamage','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
- if(sel.value==='Ice Storm')x=magicField('Targets (20-ft radius, 40-ft high)','iarnoTarget')+'<p>DEX save DC 18.</p>'+magicField('Bludgeoning Damage','iarnoBludgeoning','Damage')+magicField('Cold Damage','iarnoCold','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
- if(sel.value==='Cone of Cold')x=magicField('Targets (60-ft cone)','iarnoTarget')+'<p>CON save DC 18 or take Cold damage.</p>'+magicField('Cold Damage','iarnoDamage','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
- if(sel.value==='Chain Lightning')x=magicField('Targets (max 3)','iarnoTarget')+'<p>DEX save DC 18 or take Lightning damage.</p>'+magicField('Lightning Damage','iarnoDamage','Damage');
- if(sel.value==='Circle of Death')x=magicField('Targets (60-ft radius)','iarnoTarget')+'<p>CON save DC 18 or take Necrotic damage.</p>'+magicField('Necrotic Damage','iarnoDamage','Damage');
+ if(sel.value==='Haste')x=magicField('Target','iarnoTarget')+'<p class="mechanicNote">Target gains double Speed, +2 AC, Advantage on Dexterity saving throws, and an additional action on each of its turns.</p>';
+ if(sel.value==='Fly')x=magicField('Target','iarnoTarget')+'<p class="mechanicNote">Target gains Fly Speed 60 ft.</p>';
+ if(sel.value==='Fireball')x=magicField('Targets (20-ft radius)','iarnoTarget')+'<p class="mechanicNote">DEX save DC 18 or take Fire damage.</p>'+magicField('Fire Damage','iarnoDamage','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
+ if(sel.value==='Ice Storm')x=magicField('Targets (20-ft radius, 40-ft high)','iarnoTarget')+'<p class="mechanicNote">DEX save DC 18.</p>'+magicField('Bludgeoning Damage','iarnoBludgeoning','Damage')+magicField('Cold Damage','iarnoCold','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
+ if(sel.value==='Cone of Cold')x=magicField('Targets (60-ft cone)','iarnoTarget')+'<p class="mechanicNote">CON save DC 18 or take Cold damage.</p>'+magicField('Cold Damage','iarnoDamage','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
+ if(sel.value==='Chain Lightning')x=magicField('Targets (max 3)','iarnoTarget')+'<p class="mechanicNote">DEX save DC 18 or take Lightning damage.</p>'+magicField('Lightning Damage','iarnoDamage','Damage');
+ if(sel.value==='Circle of Death')x=magicField('Targets (60-ft radius)','iarnoTarget')+'<p class="mechanicNote">CON save DC 18 or take Necrotic damage.</p>'+magicField('Necrotic Damage','iarnoDamage','Damage');
  if(sel.value==='Summon Dragon')x=magicField('Summoned Dragon / details','iarnoTarget','Name, location, duration, notes');
  d.innerHTML=x;
  if(sel.value==='Scorching Ray'){
