@@ -482,24 +482,25 @@ function renderIarnoAction(){
   host.innerHTML='<p class="mechanicNote">Action — '+cat+': '+actionNotes[cat]+'</p><label>Details / target / trigger (if applicable)</label><textarea class="detailText" placeholder="Optional details..."></textarea>';wireAttack(host);return;
  }
  host.innerHTML='<label>Magic</label><select id="iarnoSpellChoice">'+['Acid Splash','Fire Bolt','Frostbite','Poison Spray','Chromatic Orb','Faeri Fire','Magic Missile','Scorching Ray','Haste','Fly','Fireball','Ice Storm','Cone of Cold','Chain Lightning','Circle of Death','Summon Dragon'].map(x=>'<option>'+x+'</option>').join('')+'</select><div id="iarnoSpellDetail"></div>';
- const sel=$('iarnoSpellChoice'),d=$('iarnoSpellDetail'),f=iarnoField;
+ const sel=$('iarnoSpellChoice'),d=$('iarnoSpellDetail');
+ const magicField=(label,key,placeholder='')=>'<div class="iarnoMagicField" data-prompt-label="'+label+'"><label>'+label+'</label><input class="'+key+'" placeholder="'+placeholder+'"></div>';
  const draw=()=>{let x='';
- if(sel.value==='Acid Splash')x=f('Target(s)','iarnoTarget')+'<p class="mechanicNote">DEX save DC 18.</p>'+f('Acid Damage','iarnoDamage','Damage');
+ if(sel.value==='Acid Splash')x='<p class="mechanicNote">DEX save DC 18.</p>'+magicField('Target(s)','iarnoTarget')+magicField('Acid Damage','iarnoDamage','Damage');
  if(sel.value==='Fire Bolt')x=attackCard('Fire Bolt',iarnoProfiles['Fire Bolt'],0);
- if(sel.value==='Frostbite')x=f('Target','iarnoTarget')+'<p class="mechanicNote">CON save DC 18.</p>'+f('Cold Damage','iarnoDamage','Damage')+'<p class="mechanicNote">Effect: have Disadvantage on the next weapon attack roll.</p>';
+ if(sel.value==='Frostbite')x=magicField('Target','iarnoTarget')+'<p class="mechanicNote">CON save DC 18. Effect: have Disadvantage on the next weapon attack roll.</p>'+magicField('Cold Damage','iarnoDamage','Damage');
  if(sel.value==='Poison Spray')x=attackCard('Poison Spray',iarnoProfiles['Poison Spray'],0);
  if(sel.value==='Chromatic Orb'){const orbProfile=iarnoProfiles['Chromatic Orb'];const orbTypes=['Acid','Cold','Fire','Lightning','Poison','Thunder'];const orbCard=(title,index,typeClass)=>{let card=attackCard(title,orbProfile,index);const typeField='<div style="margin-top:8px"><label>Damage Type</label><select class="'+typeClass+'">'+orbTypes.map(t=>'<option>'+t+'</option>').join('')+'</select></div>';return card.replace('<div style="margin-top:8px"><label>Effect</label>',typeField+'<div style="margin-top:8px"><label>Effect</label>')};x='<p class="mechanicNote">Hit 1: choose a damage type and roll 3d8. If at least two damage dice show the same number, the Orb can bounce to a different creature within 30 ft of the first target. Make a separate attack roll against that creature.</p>'+orbCard('Chromatic Orb',0,'iarnoOrbDamageType')+'<label class="check"><input type="checkbox" class="iarnoExtraOrb"> Bounce triggered — include Hit 2</label><div class="iarnoExtraOrbDetail hide"><p class="mechanicNote">Enter a different target within 30 ft of the previous target. Choose the damage type for this hit and resolve its attack and damage separately.</p>'+orbCard('Chromatic Orb — Bounce',1,'iarnoBounceDamageType')+'</div>'}
- if(sel.value==='Faeri Fire')x=f('Targets / area','iarnoTarget')+'<p>DEX save DC 18 or shed Dim Light in a 10-ft radius and cannot benefit from the Invisible condition.</p>';
- if(sel.value==='Magic Missile')x=f('Target(s) / dart allocation','iarnoTarget')+f('Force Damage','iarnoDamage','Damage');
- if(sel.value==='Scorching Ray')x=f('Target(s), up to 3','iarnoTarget')+'<p>Attack roll +11 for each ray.</p>'+f('Attack Rolls (one per ray)','iarnoRolls','d20 results')+f('Fire Damage (each hit)','iarnoDamage','Damage');
- if(sel.value==='Haste')x=f('Target','iarnoTarget')+'<p>Target gains double Speed, +2 AC, Advantage on Dexterity saving throws, and an additional action on each of its turns.</p>';
- if(sel.value==='Fly')x=f('Target','iarnoTarget')+'<p>Target gains Fly Speed 60 ft.</p>';
- if(sel.value==='Fireball')x=f('Targets (20-ft radius)','iarnoTarget')+'<p>DEX save DC 18 or take Fire damage.</p>'+f('Fire Damage','iarnoDamage','Damage')+f('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
- if(sel.value==='Ice Storm')x=f('Targets (20-ft radius, 40-ft high)','iarnoTarget')+'<p>DEX save DC 18.</p>'+f('Bludgeoning Damage','iarnoBludgeoning','Damage')+f('Cold Damage','iarnoCold','Damage')+f('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
- if(sel.value==='Cone of Cold')x=f('Targets (60-ft cone)','iarnoTarget')+'<p>CON save DC 18 or take Cold damage.</p>'+f('Cold Damage','iarnoDamage','Damage')+f('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
- if(sel.value==='Chain Lightning')x=f('Targets (max 3)','iarnoTarget')+'<p>DEX save DC 18 or take Lightning damage.</p>'+f('Lightning Damage','iarnoDamage','Damage');
- if(sel.value==='Circle of Death')x=f('Targets (60-ft radius)','iarnoTarget')+'<p>CON save DC 18 or take Necrotic damage.</p>'+f('Necrotic Damage','iarnoDamage','Damage');
- if(sel.value==='Summon Dragon')x=f('Summoned Dragon / details','iarnoTarget','Name, location, duration, notes');
+ if(sel.value==='Faeri Fire')x=magicField('Targets / area','iarnoTarget')+'<p>DEX save DC 18 or shed Dim Light in a 10-ft radius and cannot benefit from the Invisible condition.</p>';
+ if(sel.value==='Magic Missile')x=magicField('Target(s) / dart allocation','iarnoTarget')+magicField('Force Damage','iarnoDamage','Damage');
+ if(sel.value==='Scorching Ray')x=magicField('Target(s), up to 3','iarnoTarget')+'<p>Attack roll +11 for each ray.</p>'+magicField('Attack Rolls (one per ray)','iarnoRolls','d20 results')+magicField('Fire Damage (each hit)','iarnoDamage','Damage');
+ if(sel.value==='Haste')x=magicField('Target','iarnoTarget')+'<p>Target gains double Speed, +2 AC, Advantage on Dexterity saving throws, and an additional action on each of its turns.</p>';
+ if(sel.value==='Fly')x=magicField('Target','iarnoTarget')+'<p>Target gains Fly Speed 60 ft.</p>';
+ if(sel.value==='Fireball')x=magicField('Targets (20-ft radius)','iarnoTarget')+'<p>DEX save DC 18 or take Fire damage.</p>'+magicField('Fire Damage','iarnoDamage','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
+ if(sel.value==='Ice Storm')x=magicField('Targets (20-ft radius, 40-ft high)','iarnoTarget')+'<p>DEX save DC 18.</p>'+magicField('Bludgeoning Damage','iarnoBludgeoning','Damage')+magicField('Cold Damage','iarnoCold','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
+ if(sel.value==='Cone of Cold')x=magicField('Targets (60-ft cone)','iarnoTarget')+'<p>CON save DC 18 or take Cold damage.</p>'+magicField('Cold Damage','iarnoDamage','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
+ if(sel.value==='Chain Lightning')x=magicField('Targets (max 3)','iarnoTarget')+'<p>DEX save DC 18 or take Lightning damage.</p>'+magicField('Lightning Damage','iarnoDamage','Damage');
+ if(sel.value==='Circle of Death')x=magicField('Targets (60-ft radius)','iarnoTarget')+'<p>CON save DC 18 or take Necrotic damage.</p>'+magicField('Necrotic Damage','iarnoDamage','Damage');
+ if(sel.value==='Summon Dragon')x=magicField('Summoned Dragon / details','iarnoTarget','Name, location, duration, notes');
  d.innerHTML=x;
  d.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListener('input',update));
  const extra=d.querySelector('.iarnoExtraOrb');if(extra)extra.onchange=()=>{d.querySelector('.iarnoExtraOrbDetail').classList.toggle('hide',!extra.checked);update()};
@@ -1265,7 +1266,7 @@ function readIarnoPanel(id){
  const panelLabel=id==='iarnoActionDetail'?'ACTION':id==='iarnoBonusDetail'?'BONUS ACTION':'REACTION';
  const selected=[...host.querySelectorAll('select')].find(el=>/Choice|Spell|Attack/.test(el.id));
  const selectedName=selected?.value||'';
- const cards=[...host.querySelectorAll('.attackCard')];
+ const cards=[...host.querySelectorAll('.attackCard')].filter(card=>!card.closest('.iarnoExtraOrbDetail.hide'));
  const used=new Set();
  cards.forEach((card,index)=>{
   const heading=(card.querySelector('strong')?.textContent||selectedName||'Attack').trim();
@@ -1290,7 +1291,7 @@ function readIarnoPanel(id){
    }
   });
   card.querySelectorAll('select').forEach(field=>{
-   if(field.value?.trim()&&!field.matches('.effect,[class^="damage"]')){
+   if(field.value?.trim()&&!field.matches('.effect,.outcome,[class^="damage"]')){
     used.add(field);
     const label=field.parentElement?.querySelector('label')?.textContent||'Selection';
     lines.push('    '+label+': '+field.value.trim());
@@ -1309,12 +1310,18 @@ function readIarnoPanel(id){
   const total=roll==='___'?'':' = '+(Number(roll)+modifier);
   lines.push('  '+ability+' ('+skill+') Check: '+roll+' '+(modifier>=0?'+':'')+modifier+total);
  }
+ host.querySelectorAll('.iarnoMagicField').forEach(group=>{
+  const field=group.querySelector('input,select,textarea');
+  if(!field)return;
+  const label=group.dataset.promptLabel||group.querySelector('label')?.textContent.trim()||'Detail';
+  lines.push('    '+label+': '+((field.value||'').trim()||'___'));
+ });
  host.querySelectorAll('p.mechanicNote').forEach(note=>{
-  if(note.closest('.attackCard'))return;
+  if(note.closest('.attackCard')||note.closest('.iarnoExtraOrbDetail.hide'))return;
   if(note.textContent.trim())lines.push('  '+note.textContent.trim());
  });
  host.querySelectorAll('input,select,textarea').forEach(field=>{
-  if(field.closest('.attackCard')||field.closest('.iarnoSkillCheckPanel')||field.classList.contains('iarnoSkillAbility')||used.has(field))return;
+  if(field.closest('.attackCard')||field.closest('.iarnoMagicField')||field.closest('.iarnoExtraOrbDetail.hide')||field.closest('.iarnoSkillCheckPanel')||field.classList.contains('iarnoSkillAbility')||used.has(field))return;
   if(field.matches('.roll,.mod,.outcome,.effect,.detailText,.iarnoExtraOrb'))return;
   if(field.classList.contains('iarnoExtraOrbDetail')||field.closest('.iarnoExtraOrbDetail.hide'))return;
   if(field.type==='checkbox'){
