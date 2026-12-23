@@ -186,6 +186,29 @@ function renderMazzyAction(){
   }else host.innerHTML='<p class="mechanicNote">'+config.ability+' Check</p>'+renderSkillCheck(config.ability,config.skills);
   wireAttack(host);return;
  }
+ if(cat==='Hide'){
+  host.innerHTML='<p class="mechanicNote">Action — Hide. Make a Dexterity (Stealth) check.</p><label>Stealth Check (d20) — Fixed Modifier -1</label><input class="checkRoll" type="number" placeholder="Enter d20 result">';
+  wireAttack(host);return;
+ }
+ if(cat==='Influence'){
+  host.innerHTML='<p class="mechanicNote">Action — Influence. Choose the ability and skill used for the check.</p><label>Ability Check</label><select class="checkAbility"><option value="Charisma">Charisma</option><option value="Wisdom">Wisdom</option></select><label>Skill</label><select class="checkSkill"></select><div><label>Check Roll (d20)</label><input class="checkRoll" type="number" placeholder="Enter d20 result"></div><p class="mechanicNote checkModifier">Fixed Modifier: +0</p>';
+  const ability=host.querySelector('.checkAbility'),skill=host.querySelector('.checkSkill'),modifier=host.querySelector('.checkModifier');
+  const skills={Charisma:[['Deception','+0'],['Intimidation','+0'],['Performance','+0'],['Persuasion','+0']],Wisdom:[['Animal Handling','+9']]};
+  const draw=()=>{skill.innerHTML=skills[ability.value].map(([name,mod])=>'<option value="'+name+'|'+mod+'">'+name+' ('+mod+')</option>').join('');modifier.textContent='Fixed Modifier: '+skills[ability.value][0][1];update()};
+  skill.onchange=()=>{modifier.textContent='Fixed Modifier: '+skill.value.split('|')[1];update()};
+  ability.onchange=draw;draw();wireAttack(host);return;
+ }
+ const checkGroups={
+  Search:{ability:'Wisdom',skills:[['Insight','+9'],['Medicine','+9'],['Perception','+5'],['Survival','+5']]},
+  Study:{ability:'Intelligence',skills:[['Arcana','+0'],['History','+0'],['Investigation','+0'],['Nature','+0'],['Religion','+4']]}
+ };
+ if(checkGroups[cat]){
+  const group=checkGroups[cat];
+  host.innerHTML='<p class="mechanicNote">Action — '+cat+'. Make an '+group.ability+' check using one of the following skills.</p><label>'+group.ability+' Skill</label><select class="checkSkill">'+group.skills.map(([name,mod])=>'<option value="'+name+'|'+mod+'">'+name+' ('+mod+')</option>').join('')+'</select><label>Check Roll (d20)</label><input class="checkRoll" type="number" placeholder="Enter d20 result"><p class="mechanicNote checkModifier">Fixed Modifier: '+group.skills[0][1]+'</p>';
+  const skill=host.querySelector('.checkSkill'),modifier=host.querySelector('.checkModifier');
+  skill.onchange=()=>{modifier.textContent='Fixed Modifier: '+skill.value.split('|')[1];update()};
+  wireAttack(host);return;
+ }
  if(actionNotes[cat]){
   host.innerHTML='<p class="mechanicNote">Action — '+actionNotes[cat]+'</p><label>Details / target / trigger (if applicable)</label><textarea class="detailText" placeholder="Optional details..."></textarea>';wireAttack(host);return;
  }
@@ -269,7 +292,7 @@ function renderJerbollahAction(){
  }
  if(cat==='Dash'){
   host.innerHTML='<p class="mechanicNote">Dash: gain extra movement equal to Jerbollah’s Speed for this turn. Jerbollah’s default Speed is 30 ft; the Movement Builder starts with 30 ft of additional movement.</p>';
-  mountDashBuilder(host,'jerbollahActionDashMovement',30,'Dash');return;
+  mountDashBuilder(host,'jerbollahActionDashMovement',30,'Dash',true);return;
  }
  const actionNotes={
   'Disengage':'Your movement doesn’t provoke Opportunity Attacks for the rest of this turn.',
