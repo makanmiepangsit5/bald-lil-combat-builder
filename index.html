@@ -152,7 +152,7 @@ function renderMazzyAction(){
  if(cat==='Attacks'){renderMazzyAttackSlots(host,false);return}
  if(cat==='Dash'){
   host.innerHTML='<p class="mechanicNote">Dash: gain extra movement equal to your Speed for this turn. Mazzy’s default Speed is 30 ft, so this builder starts with 30 ft of additional movement.</p>';
-  mountDashBuilder(host,'mazzyActionDashMovement',30,'Dash');return;
+  mountDashBuilder(host,'mazzyActionDashMovement',30,'Dash',true);return;
  }
  const actionNotes={
   'Disengage':'Your movement doesn’t provoke Opportunity Attacks for the rest of this turn.',
@@ -167,6 +167,25 @@ function renderMazzyAction(){
   'Don or Doff a Shield':'Don or doff a Shield.',
   'Other':'Describe another Action permitted by the DM.'
  };
+ const mazzySkillGroups={
+  Hide:{ability:'Dexterity',skills:[['Stealth',-1]]},
+  Influence:{abilitySelect:true,groups:{Charisma:[['Deception',4],['Intimidation',9],['Performance',4],['Persuasion',9]],Wisdom:[['Animal Handling',-1]]}},
+  Search:{ability:'Wisdom',skills:[['Insight',-1],['Medicine',-1],['Perception',-1],['Survival',null]]},
+  Study:{ability:'Intelligence',skills:[['Arcana',-1],['History',1],['Investigation',null],['Nature',-1],['Religion',4]]}
+ };
+ if(mazzySkillGroups[cat]){
+  const config=mazzySkillGroups[cat];
+  const renderSkillCheck=(ability,skills)=>{
+   const options=skills.map(([name,mod])=>'<option value="'+name+'" data-mod="'+(mod===null?'':mod)+'">'+name+' ('+(mod===null?'modifier not specified':(mod>=0?'+':'')+mod)+')</option>').join('');
+   return '<div class="mazzySkillCheck"><label>'+ability+' Check — Skill</label><select class="mazzySkillCheckSkill" data-ability="'+ability+'">'+options+'</select><label>d20 Result</label><input class="mazzySkillCheckRoll" type="number" min="1" max="20" placeholder="Enter d20 result"></div>';
+  };
+  if(config.abilitySelect){
+   host.innerHTML='<label>Ability Check</label><select class="mazzyInfluenceAbility"><option value="Charisma">Charisma</option><option value="Wisdom">Wisdom</option></select><div class="mazzyInfluenceSkillFields" style="margin-top:10px">'+renderSkillCheck('Charisma',config.groups.Charisma)+'</div>';
+   const ability=host.querySelector('.mazzyInfluenceAbility'),fields=host.querySelector('.mazzyInfluenceSkillFields');
+   ability.onchange=()=>{fields.innerHTML=renderSkillCheck(ability.value,config.groups[ability.value]);wireAttack(host);update()};
+  }else host.innerHTML='<p class="mechanicNote">'+config.ability+' Check</p>'+renderSkillCheck(config.ability,config.skills);
+  wireAttack(host);return;
+ }
  if(actionNotes[cat]){
   host.innerHTML='<p class="mechanicNote">Action — '+actionNotes[cat]+'</p><label>Details / target / trigger (if applicable)</label><textarea class="detailText" placeholder="Optional details..."></textarea>';wireAttack(host);return;
  }
@@ -1042,12 +1061,19 @@ function readMazzyPanel(id){
   host.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim())lines.push('  '+note.textContent.trim())});
   host.querySelectorAll('textarea.detailText').forEach(field=>{if(field.value.trim())lines.push('  Details: '+field.value.trim())});
   host.querySelectorAll('input,select,textarea').forEach(field=>{
-   if(field.matches('.roll,.mod,[class^="damage"],.outcome,.effect,.detailText'))return;
+   if(field.matches('.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.mazzySkillCheckSkill,.mazzySkillCheckRoll,.mazzyInfluenceAbility'))return;
    if(field.value?.trim()){
     const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
     lines.push('  '+label+': '+field.value.trim());
    }
   });
+ }
+ const mazzySkill=host.querySelector('.mazzySkillCheckSkill');
+ if(mazzySkill){
+  const option=mazzySkill.selectedOptions[0],ability=mazzySkill.dataset.ability||'Ability',skill=mazzySkill.value,raw=host.querySelector('.mazzySkillCheckRoll')?.value.trim()||'___',modText=option?.dataset.mod??'';
+  const modifier=modText===''?' — modifier not specified':(Number(modText)>=0?' +':' ')+modText;
+  const total=raw==='___'||modText===''?'':' = '+(Number(raw)+Number(modText));
+  lines.push('  '+ability+' ('+skill+') Check: '+raw+modifier+total);
  }
  return lines;
 }
