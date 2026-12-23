@@ -294,17 +294,32 @@ function renderJerbollahAction(){
   host.innerHTML='<p class="mechanicNote">Dash: gain extra movement equal to Jerbollah’s Speed for this turn. Jerbollah’s default Speed is 30 ft; the Movement Builder starts with 30 ft of additional movement.</p>';
   mountDashBuilder(host,'jerbollahActionDashMovement',30,'Dash',true);return;
  }
+ if(['Hide','Influence','Search','Study'].includes(cat)){
+  const groups={
+   Hide:{ability:'Dexterity',skills:[['Stealth',-1]]},
+   Influence:{selectAbility:true,groups:{Charisma:[['Deception',0],['Intimidation',0],['Performance',0],['Persuasion',0]],Wisdom:[['Animal Handling',9]]}},
+   Search:{ability:'Wisdom',skills:[['Insight',9],['Medicine',9],['Perception',5],['Survival',5]]},
+   Study:{ability:'Intelligence',skills:[['Arcana',0],['History',0],['Investigation',0],['Nature',0],['Religion',4]]}
+  };
+  const cfg=groups[cat];
+  const renderCheck=(ability,skills)=>'<div class="jerbSkillCheck"><p class="mechanicNote">'+ability+' Check</p><label>Skill</label><select class="jerbSkillName">'+skills.map(([name,mod])=>'<option value="'+name+'" data-mod="'+mod+'">'+name+' ('+(mod>=0?'+':'')+mod+')</option>').join('')+'</select><label> d20 Result</label><input class="jerbSkillRoll" type="number" min="1" max="20" placeholder="Enter d20 result"><label>Fixed Modifier</label><input class="jerbSkillModifier" value="'+(skills[0][1]>=0?'+':'')+skills[0][1]+'" readonly></div>';
+  if(cfg.selectAbility){
+   host.innerHTML='<p class="mechanicNote">Action — Influence. Choose the appropriate ability check and skill.</p><label>Ability Check</label><select class="jerbSkillAbility"><option value="Charisma">Charisma</option><option value="Wisdom">Wisdom</option></select><div class="jerbSkillFields" style="margin-top:10px">'+renderCheck('Charisma',cfg.groups.Charisma)+'</div>';
+   const ability=host.querySelector('.jerbSkillAbility'),fields=host.querySelector('.jerbSkillFields');
+   ability.onchange=()=>{fields.innerHTML=renderCheck(ability.value,cfg.groups[ability.value]);wireAttack(host);update()};
+  }else{
+   host.innerHTML='<p class="mechanicNote">Action — '+cat+'. Make a '+cfg.ability+' ability check.</p>'+renderCheck(cfg.ability,cfg.skills);
+  }
+  const refresh=()=>{const check=host.querySelector('.jerbSkillCheck'),skill=check?.querySelector('.jerbSkillName'),mod=check?.querySelector('.jerbSkillModifier');if(skill&&mod){const n=Number(skill.selectedOptions[0].dataset.mod);mod.value=(n>=0?'+':'')+n}};
+  host.addEventListener('change',e=>{if(e.target.classList.contains('jerbSkillName'))refresh()});
+  wireAttack(host);return;
+ }
  const actionNotes={
   'Disengage':'Your movement doesn’t provoke Opportunity Attacks for the rest of this turn.',
   'Dodge':'Until the start of your next turn, attack rolls against you have Disadvantage, and you make Dexterity saving throws with Advantage. You lose this benefit if you have the Incapacitated condition or your Speed is 0.',
   'Help':'Help another creature’s ability check or attack roll, or administer first aid.',
-  'Hide':'Make a Dexterity (Stealth) check to hide.',
-  'Influence':'Make a Charisma (Deception, Intimidation, Performance, or Persuasion) or Wisdom (Animal Handling) check to alter a creature’s attitude.',
   'Ready':'Prepare to take an action in response to a trigger you define.',
-  'Search':'Make a Wisdom (Insight, Medicine, Perception, or Survival) check.',
-  'Study':'Make an Intelligence (Arcana, History, Investigation, Nature, or Religion) check.',
-  'Utilize':'Use a nonmagical object.',
-  'Other':'Describe another Action or feature permitted by the DM.'
+  'Utilize':'Use a nonmagical object.'
  };
  if(actionNotes[cat]){
   host.innerHTML='<p class="mechanicNote">Action — '+actionNotes[cat]+'</p><label>Details / target / trigger (if applicable)</label><textarea class="detailText" placeholder="Optional details..."></textarea>';wireAttack(host);return;
@@ -1140,6 +1155,19 @@ function readJerbollahPanel(id){
   if(effect)lines.push('      Effect: '+(effect==='None'?'None':effect));
   if(index<cards.length-1)lines.push('  --------------------------------');
  });
+ const skillAbility=host.querySelector('.jerbSkillAbility')?.value;
+ const skillCheck=host.querySelector('.jerbSkillCheck');
+ if(skillCheck){
+  const skill=skillCheck.querySelector('.jerbSkillName')?.value||'';
+  const roll=skillCheck.querySelector('.jerbSkillRoll')?.value.trim()||'';
+  const modifier=skillCheck.querySelector('.jerbSkillModifier')?.value||'';
+  const ability=skillAbility||skillCheck.querySelector('.mechanicNote')?.textContent.replace(' Check','')||'Ability';
+  lines.push('  '+ability+' Check — '+skill);
+  if(roll||modifier){
+   const n=Number(modifier)||0,total=roll?Number(roll)+n:null;
+   lines.push('    d20 Result: '+(roll||'—')+' '+modifier+(total!==null?' = '+total:''));
+  }
+ }
  host.querySelectorAll('.jerbPromptField').forEach(group=>{
   const field=group.querySelector('input,select,textarea');
   if(!field)return;
@@ -1153,7 +1181,7 @@ function readJerbollahPanel(id){
  });
  host.querySelectorAll('textarea.detailText').forEach(field=>{if(field.value.trim())lines.push('  Details: '+field.value.trim())});
  host.querySelectorAll('input,select,textarea').forEach(field=>{
-  if(field.closest('.attackCard')||field.closest('.jerbPromptField'))return;
+  if(field.closest('.attackCard')||field.closest('.jerbPromptField')||field.closest('.jerbSkillCheck')||field.classList.contains('jerbSkillAbility'))return;
   if(weaponSelectors.some(selector=>field.matches(selector)))return;
   if(field.matches('.roll,.mod,[class^="damage"],.outcome,.effect,.detailText'))return;
   if(field.value?.trim()){
