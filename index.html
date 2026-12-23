@@ -235,7 +235,7 @@ function renderMazzyBonus(category){
   else if(option==='Divine Favor')x='<p class="mechanicNote">Self: weapon attacks deal an extra 1d4 Radiant damage on a hit.</p>';
   else if(option==='Divine Smite')x=mazzyField('Target','mazzyTarget')+mazzyField('Extra Radiant Damage','mazzyDamage','Damage from attack');
   else if(option==='Healing Word')x=mazzyField('Target','mazzyTarget')+mazzyField('Healing HP','mazzyHeal','HP');
-  else if(option==='Searing Smite')x=mazzyField('Target','mazzyTarget')+mazzyField('Initial Extra Fire Damage','mazzyDamage','Damage')+'<p class="mechanicNote">As you hit the target, it takes an extra '+(detail.querySelector('.mazzyDamage')?.value||'___')+' Fire damage from the attack. At the start of each of its turns until the spell ends, the target takes 1d6 Fire damage (DM roll) and then makes a Constitution saving throw. On a failed save, the spell continues. On a successful save, the spell ends.</p>'+mazzyDCField('Constitution Save DC');
+  else if(option==='Searing Smite')x=mazzyField('Target','mazzyTarget')+'<p class="mechanicNote">As you hit the target, it takes an extra <input class="mazzySearingInitialDamage" type="number" min="0" placeholder="Fire damage" style="display:inline-block;width:90px;margin:0 4px"> Fire damage from the attack. At the start of each of its turns until the spell ends, the target takes 1d6 Fire damage (DM roll) and then makes a Constitution saving throw. On a failed save, the spell continues. On a successful save, the spell ends.</p>'+mazzyDCField('Constitution Save DC');
   else if(option==='Shield of Faith')x=mazzyField('Target','mazzyTarget')+'<p class="mechanicNote">Target gains +2 AC for 10 minutes.</p>';
   else if(option==='Lesser Restoration')x=mazzyField('Target Creature','mazzyTarget')+'<label>Condition to end</label><select class="mazzyCondition"><option>Blinded</option><option>Deafened</option><option>Paralyzed</option><option>Poisoned</option></select><p class="mechanicNote">End the selected condition currently affecting the target: Blinded, Deafened, Paralyzed, or Poisoned.</p>';
   else if(option==='Magic Weapon')x='<p class="mechanicNote">Self: one nonmagical weapon becomes magical and gains +1 to attack and damage rolls.</p>'+mazzyField('Weapon','mazzyTarget');
@@ -1062,10 +1062,10 @@ function readMazzyPanel(id){
    if(index<slots.length-1)lines.push('  --------------------------------');
   });
  }else{
-  host.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim())lines.push('  '+note.textContent.trim())});
+  host.querySelectorAll('p.mechanicNote').forEach(note=>{if(note.textContent.trim()){let description=note.textContent.trim();const fireInput=note.querySelector('.mazzySearingInitialDamage');if(fireInput)description=description.replace('takes an extra Fire damage','takes an extra '+(fireInput.value.trim()||'___')+' Fire damage');lines.push('  '+description)}});
   host.querySelectorAll('textarea.detailText').forEach(field=>{if(field.value.trim())lines.push('  Details: '+field.value.trim())});
   host.querySelectorAll('input,select,textarea').forEach(field=>{
-   if(field.matches('.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.mazzySkillCheckSkill,.mazzySkillCheckRoll,.mazzyInfluenceAbility,#mazzyCommandChoice,.mazzyCondition'))return;
+   if(field.matches('.roll,.mod,[class^="damage"],.outcome,.effect,.detailText,.mazzySkillCheckSkill,.mazzySkillCheckRoll,.mazzyInfluenceAbility,#mazzyCommandChoice,.mazzyCondition,.mazzySearingInitialDamage'))return;
    if(field.value?.trim()){
     const label=field.parentElement?.querySelector('label')?.textContent||field.className||'Detail';
     lines.push('  '+label+': '+field.value.trim());
