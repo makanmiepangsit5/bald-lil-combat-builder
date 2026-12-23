@@ -545,8 +545,8 @@ function renderIarnoBonus(){
  host.innerHTML='<label>Magic</label><select id="iarnoBonusSpell">'+['Magic Stone','Dragon Breath','Misty Step'].map(x=>'<option>'+x+'</option>').join('')+'</select><div id="iarnoBonusSpellDetail"></div>';
  const sel=$('iarnoBonusSpell'),d=$('iarnoBonusSpellDetail'),f=iarnoField;
  const draw=()=>{let x='';
- if(sel.value==='Magic Stone')x=f('Target / stone user','iarnoTarget')+attackCard('Magic Stone',iarnoProfiles['Magic Stone'],0);
- if(sel.value==='Dragon Breath')x=f('Target / breath wielder','iarnoTarget')+'<p>Target can take a Magic action to exhale a 15-ft cone. Each creature in the area makes a DEX save DC 18.</p>'+f('Damage','iarnoDamage','Damage')+'<label>Damage Type</label><select class="iarnoBreathType">'+['Acid','Cold','Fire','Lightning','Poison'].map(x=>'<option>'+x+'</option>').join('')+'</select>';
+ if(sel.value==='Magic Stone')x=attackCard('Magic Stone',{...iarnoProfiles['Magic Stone'],targetField:true,hideEffect:true},0);
+ if(sel.value==='Dragon Breath')x='<div class="iarnoMagicField" data-prompt-label="Target / breath wielder"><label>Target / breath wielder</label><input class="iarnoBreathTarget" placeholder="Creature"></div><p>Target can take a Magic action to exhale a 15-ft cone. Each creature in the area makes a DEX save DC 18.</p><div class="iarnoMagicField" data-prompt-label="Damage Type"><label>Damage Type</label><select class="iarnoBreathType">'+['Acid','Cold','Fire','Lightning','Poison'].map(x=>'<option>'+x+'</option>').join('')+'</select></div>';
  if(sel.value==='Misty Step')x='<p>Teleport up to 30 ft to an unoccupied space you can see, briefly surrounded by silvery mist.</p>'+f('Destination','iarnoTarget','Location / coordinates');
  d.innerHTML=x;d.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListener('input',update))
  };sel.onchange=()=>{draw();update()};draw()
@@ -560,7 +560,7 @@ function renderIarnoReaction(){
  if(cat==='Other'){host.innerHTML='<label>Other Reaction</label><textarea class="detailText" placeholder="Describe the Reaction and its trigger..."></textarea>';wireAttack(host);return}
  host.innerHTML='<label>Magic Reaction</label><select id="iarnoReactionSpell"><option>Shield</option><option>Counterspell</option></select><div id="iarnoReactionSpellDetail"></div>';
  const sel=$('iarnoReactionSpell'),d=$('iarnoReactionSpellDetail'),f=iarnoField;
- const draw=()=>{d.innerHTML=sel.value==='Shield'?'<p>Until the start of your next turn, gain +5 AC, including against the triggering attack, and take no damage from Magic Missile.</p>':'<p>Target creature makes a CON save DC 18. On a failed save, the spell dissipates with no effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that spell was cast with a spell slot, the slot is not expended.</p>'+f('Target creature','iarnoTarget')+f('Spell being countered','iarnoCountered','Spell name');wireAttack(d)};
+ const draw=()=>{d.innerHTML=sel.value==='Shield'?'<p class="mechanicNote">Until the start of your next turn, gain +5 AC, including against the triggering attack, and take no damage from Magic Missile.</p>':'<p class="mechanicNote">Target creature makes a CON save DC 18. On a failed save, the spell dissipates with no effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that spell was cast with a spell slot, the slot is not expended.</p>'+f('Target creature','iarnoTarget');wireAttack(d)};
  sel.onchange=()=>{draw();update()};draw()
 }
 function field(label,cls,placeholder=''){return '<div><label>'+label+'</label><input class="'+cls+'" placeholder="'+placeholder+'"></div>'}
