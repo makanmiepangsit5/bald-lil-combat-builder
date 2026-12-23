@@ -432,6 +432,29 @@ const iarnoProfiles={
 };
 function iarnoCard(host,name,profile){host.innerHTML=attackCard(name,profile,0);wireAttack(host)}
 function iarnoField(l,k,p=''){return '<label>'+l+'</label><input class="'+k+'" placeholder="'+p+'">'}
+function renderIarnoSkillCheck(host,category){
+ const config={
+  Hide:{ability:'Dexterity',skills:[['Stealth',8]]},
+  Influence:{groups:{
+   Charisma:[['Deception',0],['Intimidation',5],['Performance',0],['Persuasion',0]],
+   Wisdom:[['Animal Handling',0]]
+  }},
+  Search:{ability:'Wisdom',skills:[['Insight',0],['Medicine',0],['Perception',0],['Survival',0]]},
+  Study:{ability:'Intelligence',skills:[['Arcana',15],['History',10],['Investigation',5],['Nature',5],['Religion',5]]}
+ }[category];
+ if(!config)return false;
+ const options=skills=>skills.map(([name,mod])=>'<option value="'+name+'" data-modifier="'+mod+'">'+name+' ('+(mod>=0?'+':'')+mod+')</option>').join('');
+ const selected=(ability,skills)=>'<div class="iarnoSkillCheckPanel" data-ability="'+ability+'"><p class="mechanicNote">Make a '+ability+' ability check.</p><label>'+ability+' Skill</label><select class="iarnoSkillSelect">'+options(skills)+'</select><label>Check Roll (d20)</label><input class="iarnoSkillD20" type="number" min="1" max="20" placeholder="Enter d20 result"><p class="muted iarnoSkillModifier">Fixed Modifier: '+(skills[0][1]>=0?'+':'')+skills[0][1]+'</p></div>';
+ if(category==='Influence'){
+  host.innerHTML='<p class="mechanicNote">Influence: choose Charisma or Wisdom, then select the applicable skill.</p><label>Ability Check</label><select class="iarnoSkillAbility"><option value="Charisma">Charisma</option><option value="Wisdom">Wisdom</option></select><div class="iarnoSkillFields">'+selected('Charisma',config.groups.Charisma)+'</div>';
+  const ability=host.querySelector('.iarnoSkillAbility'),fields=host.querySelector('.iarnoSkillFields');
+  ability.onchange=()=>{fields.innerHTML=selected(ability.value,config.groups[ability.value]);wireAttack(host);update()};
+ }else host.innerHTML=selected(config.ability,config.skills);
+ const refresh=()=>{const panel=host.querySelector('.iarnoSkillCheckPanel'),select=panel?.querySelector('.iarnoSkillSelect'),out=panel?.querySelector('.iarnoSkillModifier'),mod=Number(select?.selectedOptions[0]?.dataset.modifier||0);if(out)out.textContent='Fixed Modifier: '+(mod>=0?'+':'')+mod};
+ host.querySelectorAll('.iarnoSkillSelect').forEach(el=>el.addEventListener('change',refresh));
+ wireAttack(host);return true;
+}
+
 function renderIarnoAction(){
  const host=$('iarnoActionDetail'),cat=val('iarnoActionCategory');host.innerHTML='';
  if(cat==='Attacks'){
@@ -440,7 +463,7 @@ function renderIarnoAction(){
  }
  if(cat==='Dash'){
   host.innerHTML='<p class="mechanicNote">Dash: gain extra movement equal to Iarno’s Speed for this turn. Iarno’s default Speed is 30 ft; the Movement Builder starts with 30 ft of additional movement.</p>';
-  mountDashBuilder(host,'iarnoActionDashMovement',30,'Dash');return;
+  mountDashBuilder(host,'iarnoActionDashMovement',30,'Dash',true);return;
  }
  const actionNotes={
   'Disengage':'Your movement doesn’t provoke Opportunity Attacks for the rest of this turn.',
@@ -454,6 +477,7 @@ function renderIarnoAction(){
   'Utilize':'Use a nonmagical object.',
   'Other':'Describe another Action or feature permitted by the DM.'
  };
+ if(renderIarnoSkillCheck(host,cat))return;
  if(actionNotes[cat]){
   host.innerHTML='<p class="mechanicNote">Action — '+cat+': '+actionNotes[cat]+'</p><label>Details / target / trigger (if applicable)</label><textarea class="detailText" placeholder="Optional details..."></textarea>';wireAttack(host);return;
  }
@@ -1277,12 +1301,21 @@ function readIarnoPanel(id){
   if(effect)lines.push('    Effect: '+effect);
   if(index<cards.length-1)lines.push('  --------------------------------');
  });
+ const skillPanel=host.querySelector('.iarnoSkillCheckPanel');
+ if(skillPanel){
+  const ability=skillPanel.dataset.ability||host.querySelector('.iarnoSkillAbility')?.value||'Ability';
+  const select=skillPanel.querySelector('.iarnoSkillSelect'),option=select?.selectedOptions[0];
+  const skill=select?.value||'Skill',modifier=Number(option?.dataset.modifier||0);
+  const roll=skillPanel.querySelector('.iarnoSkillD20')?.value.trim()||'___';
+  const total=roll==='___'?'':' = '+(Number(roll)+modifier);
+  lines.push('  '+ability+' ('+skill+') Check: '+roll+' '+(modifier>=0?'+':'')+modifier+total);
+ }
  host.querySelectorAll('p.mechanicNote').forEach(note=>{
   if(note.closest('.attackCard'))return;
   if(note.textContent.trim())lines.push('  '+note.textContent.trim());
  });
  host.querySelectorAll('input,select,textarea').forEach(field=>{
-  if(field.closest('.attackCard')||used.has(field))return;
+  if(field.closest('.attackCard')||field.closest('.iarnoSkillCheckPanel')||field.classList.contains('iarnoSkillAbility')||used.has(field))return;
   if(field.matches('.roll,.mod,.outcome,.effect,.detailText,.iarnoExtraOrb'))return;
   if(field.classList.contains('iarnoExtraOrbDetail')||field.closest('.iarnoExtraOrbDetail.hide'))return;
   if(field.type==='checkbox'){
