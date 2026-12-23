@@ -1343,11 +1343,25 @@ function readIarnoPanel(id){
   lines.push('  '+ability+' ('+skill+') Check: '+roll+' '+(modifier>=0?'+':'')+modifier+total);
  }
  host.querySelectorAll('.iarnoMagicField').forEach(group=>{
+  if(group.closest('.hide'))return;
   const field=group.querySelector('input,select,textarea');
-  if(!field)return;
+  if(!field||field.classList.contains('iarnoRamAttackRoll')||field.classList.contains('iarnoRamStrengthRoll'))return;
   const label=group.dataset.promptLabel||group.querySelector('label')?.textContent.trim()||'Detail';
   lines.push('    '+label+': '+((field.value||'').trim()||'___'));
  });
+ const ramMode=host.querySelector('.iarnoRamMode')?.value;
+ if(ramMode==='Mode 1 — Ranged Spell Attack'){
+  const charges=Number(host.querySelector('.iarnoRamCharges')?.value)||0;
+  const roll=host.querySelector('.iarnoRamAttackRoll')?.value.trim();
+  if(roll)lines.push('    Attack Roll: '+roll+' +7 = '+(Number(roll)+7));
+  if(charges)lines.push('    On Hit: '+(2*charges)+'d10 Force damage; push '+(5*charges)+' ft');
+ }
+ if(ramMode==='Mode 2 — Break Object'){
+  const charges=Number(host.querySelector('.iarnoRamObjectCharges')?.value)||0;
+  const roll=host.querySelector('.iarnoRamStrengthRoll')?.value.trim();
+  if(roll&&charges)lines.push('    Strength Check: '+roll+' +'+(5*charges)+' = '+(Number(roll)+5*charges));
+  else if(roll)lines.push('    Strength Check: '+roll+' +5 per charge expended');
+ }
  host.querySelectorAll('p.mechanicNote').forEach(note=>{
   if(note.closest('.attackCard')||note.closest('.iarnoExtraOrbDetail.hide'))return;
   if(note.textContent.trim())lines.push('  '+note.textContent.trim());
