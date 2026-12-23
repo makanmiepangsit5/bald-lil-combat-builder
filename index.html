@@ -492,7 +492,7 @@ function renderIarnoAction(){
  if(sel.value==='Chromatic Orb'){const orbProfile=iarnoProfiles['Chromatic Orb'];const orbTypes=['Acid','Cold','Fire','Lightning','Poison','Thunder'];const orbCard=(title,index,typeClass)=>{let card=attackCard(title,orbProfile,index);const damageField=field('Orb Damage','damage0','Dice / amount');const typeField='<div><label>Typical Damage</label><select class="'+typeClass+'">'+orbTypes.map(t=>'<option>'+t+'</option>').join('')+'</select></div>';return card.replace(damageField,typeField+damageField)};const bounce=(hit)=>'<label class="check"><input type="checkbox" class="iarnoExtraOrbToggle" data-hit="'+hit+'"> Bounce triggered — include Hit '+hit+'</label><div class="iarnoExtraOrbDetail hide">'+orbCard('Chromatic Orb — Bounce',hit-1,'iarnoOrbDamageType'+hit)+(hit<9?bounce(hit+1):'')+'</div>';x=orbCard('Chromatic Orb',0,'iarnoOrbDamageType1')+bounce(2)}
  if(sel.value==='Faeri Fire')x=magicField('Targets / area','iarnoTarget')+'<p class="mechanicNote">DEX save DC 18 or shed Dim Light in a 10-ft radius and cannot benefit from the Invisible condition.</p>';
  if(sel.value==='Magic Missile')x=magicField('Target(s) / dart allocation','iarnoTarget')+magicField('Force Damage','iarnoDamage','Damage');
- if(sel.value==='Scorching Ray'){const rayProfile={...iarnoProfiles['Scorching Ray'],targetField:true,hideEffect:true};const drawRays=()=>{const count=Math.max(1,Math.min(3,Number(d.querySelector('#iarnoScorchingRayTargetCount')?.value)||1));const cards=Array.from({length:count},(_,i)=>attackCard('Scorching Ray — Target '+(i+1),rayProfile,i));const host=d.querySelector('.iarnoScorchingRayCards');if(host)host.innerHTML=cards.join('');if(host)wireAttack(host)};x='<label>Number of Targets / Rays</label><select id="iarnoScorchingRayTargetCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><p class="mechanicNote">Make a separate ranged spell attack for each ray. Each ray can target a creature and requires its own attack roll and Fire damage.</p><div class="iarnoScorchingRayCards"></div>';d.innerHTML=x;drawRays();d.querySelector('#iarnoScorchingRayTargetCount').onchange=()=>{drawRays();update()};}
+ if(sel.value==='Scorching Ray')x='<label>Number of Targets / Rays</label><select id="iarnoScorchingRayTargetCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select><p class="mechanicNote">Make a separate ranged spell attack for each ray. Each ray can target a creature and requires its own attack roll and Fire damage.</p><div class="iarnoScorchingRayCards"></div>';
  if(sel.value==='Haste')x=magicField('Target','iarnoTarget')+'<p>Target gains double Speed, +2 AC, Advantage on Dexterity saving throws, and an additional action on each of its turns.</p>';
  if(sel.value==='Fly')x=magicField('Target','iarnoTarget')+'<p>Target gains Fly Speed 60 ft.</p>';
  if(sel.value==='Fireball')x=magicField('Targets (20-ft radius)','iarnoTarget')+'<p>DEX save DC 18 or take Fire damage.</p>'+magicField('Fire Damage','iarnoDamage','Damage')+magicField('Sculpt Spell — excluded creatures','iarnoSculpt','Creature names');
@@ -502,6 +502,17 @@ function renderIarnoAction(){
  if(sel.value==='Circle of Death')x=magicField('Targets (60-ft radius)','iarnoTarget')+'<p>CON save DC 18 or take Necrotic damage.</p>'+magicField('Necrotic Damage','iarnoDamage','Damage');
  if(sel.value==='Summon Dragon')x=magicField('Summoned Dragon / details','iarnoTarget','Name, location, duration, notes');
  d.innerHTML=x;
+ if(sel.value==='Scorching Ray'){
+  const rayProfile={...iarnoProfiles['Scorching Ray'],targetField:true,hideEffect:true};
+  const drawRays=()=>{
+   const count=Math.max(1,Math.min(3,Number(d.querySelector('#iarnoScorchingRayTargetCount')?.value)||1));
+   const cards=Array.from({length:count},(_,i)=>attackCard('Scorching Ray — Target '+(i+1),rayProfile,i));
+   const host=d.querySelector('.iarnoScorchingRayCards');
+   if(host){host.innerHTML=cards.join('');wireAttack(host)}
+  };
+  drawRays();
+  d.querySelector('#iarnoScorchingRayTargetCount').onchange=()=>{drawRays();update()};
+ }
  d.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListener('input',update));
  d.querySelectorAll('.iarnoExtraOrbToggle').forEach(extra=>{extra.onchange=()=>{const detail=extra.parentElement.nextElementSibling;if(detail)detail.classList.toggle('hide',!extra.checked);update()}});
  };sel.onchange=()=>{draw();update()};draw()
